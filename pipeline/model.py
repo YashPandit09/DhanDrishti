@@ -95,11 +95,11 @@ class RidgeAnomaly:
 
 class LGBMAnomaly:
     name = "lgbm"
+    ROUNDS = 300
 
     PARAMS = dict(
         objective="huber",
         alpha=0.2,
-        n_estimators=300,
         learning_rate=0.03,
         num_leaves=8,
         min_child_samples=25,
@@ -108,7 +108,7 @@ class LGBMAnomaly:
         colsample_bytree=0.7,
         reg_lambda=2.0,
         random_state=42,
-        n_jobs=1,
+        num_threads=1,
         deterministic=True,
         force_col_wise=True,
         verbose=-1,
@@ -116,14 +116,19 @@ class LGBMAnomaly:
 
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> LGBMAnomaly:
         self.columns_ = list(X.columns)
-        self.model_ = lgb.LGBMRegressor(**self.PARAMS).fit(X, y)
+        # LightGBM otherwise round-trips even freshly trained trees through its
+        # text loader (CVE-2026-92786). Retain the native booster and release
+        # training data explicitly. Never accept a pretrained model.
+        data = lgb.Dataset(X, label=y)
+        self.model_ = lgb.train(self.PARAMS, data, num_boost_round=self.ROUNDS, keep_training_booster=True)
+        self.model_.free_dataset()
         return self
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
-        return self.model_.predict(X[self.columns_])
+        return self.model_.predict(X[self.columns_], num_threads=1)
 
     def contributions(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-        out = self.model_.predict(X[self.columns_], pred_contrib=True)  # TreeSHAP values + bias column
+        out = self.model_.predict(X[self.columns_], pred_contrib=True, num_threads=1)  # TreeSHAP + bias
         return out[:, :-1], out[:, -1]
 
 
