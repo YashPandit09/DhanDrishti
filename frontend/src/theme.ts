@@ -1,5 +1,5 @@
 export type Theme = "light" | "dark";
-const KEY = "krushimitra-theme";
+const KEY = "dhandrishti-theme";
 
 export function storedTheme(): Theme | undefined {
   try {

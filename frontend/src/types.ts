@@ -16,6 +16,7 @@ export interface Meta {
   weather_through: string;
   last_season_with_official_yield: number;
   model: string;
+  model_by_lead: Record<Lead,string>;
   target: string;
   leads: Lead[];
   forecast_years: Record<string, Lead[]>;
@@ -60,7 +61,7 @@ export interface Forecast {
 export interface ForecastMap {
   year: number;
   lead: Lead;
-  state: { forecast_t_ha: number; trend_t_ha: number; lo80: number; hi80: number; lo90: number; hi90: number };
+  state: null | { forecast_t_ha: number; trend_t_ha: number; lo80: number; hi80: number; lo90: number; hi90: number };
   districts: Forecast[];
 }
 

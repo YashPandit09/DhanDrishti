@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useWidth } from "../hooks";
 import { linear, ticks } from "./scale";
@@ -81,7 +82,10 @@ export function LineChart({ series, band, height = 280, formatY, tooltip, ariaLa
   const bandPaths = band
     ? segments(band.points, (p) => p.lo != null && p.hi != null).map((seg) => {
         const top = seg.map((p) => `${x(p.x)},${y(p.hi!)}`).join("L");
-        const bottom = [...seg].reverse().map((p) => `${x(p.x)},${y(p.lo!)}`).join("L");
+        const bottom = [...seg]
+          .reverse()
+          .map((p) => `${x(p.x)},${y(p.lo!)}`)
+          .join("L");
         return `M${top}L${bottom}Z`;
       })
     : [];
@@ -115,9 +119,14 @@ export function LineChart({ series, band, height = 280, formatY, tooltip, ariaLa
   };
 
   const tip = active != null ? tooltip(active) : null;
-  const tipY = active != null
-    ? Math.min(...series.map((s) => s.points.find((p) => p.x === active)?.y ?? Infinity).map((v) => (v === Infinity ? height : y(v))))
-    : 0;
+  const tipY =
+    active != null
+      ? Math.min(
+          ...series
+            .map((s) => s.points.find((p) => p.x === active)?.y ?? Infinity)
+            .map((v) => (v === Infinity ? height : y(v))),
+        )
+      : 0;
   const tipX = active != null ? Math.min(Math.max(x(active), 90), width - 90) : 0;
 
   return (
@@ -133,7 +142,14 @@ export function LineChart({ series, band, height = 280, formatY, tooltip, ariaLa
         ))}
         <line className="baseline" x1={MARGIN.left} x2={width - right} y1={y(0)} y2={y(0)} />
         {xTicks.map((v) => (
-          <text key={v} className="tick" x={x(v)} y={height - 8} textAnchor="middle" style={{ fill: "var(--muted)", fontSize: 12 }}>
+          <text
+            key={v}
+            className="tick"
+            x={x(v)}
+            y={height - 8}
+            textAnchor="middle"
+            style={{ fill: "var(--muted)", fontSize: 12 }}
+          >
             {v}
           </text>
         ))}
@@ -174,7 +190,9 @@ export function LineChart({ series, band, height = 280, formatY, tooltip, ariaLa
               {e.label}
             </text>
           ))}
-        {active != null && <line className="crosshair" x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={height - MARGIN.bottom} />}
+        {active != null && (
+          <line className="crosshair" x1={x(active)} x2={x(active)} y1={MARGIN.top} y2={height - MARGIN.bottom} />
+        )}
         <rect
           x={MARGIN.left}
           y={0}
@@ -182,7 +200,10 @@ export function LineChart({ series, band, height = 280, formatY, tooltip, ariaLa
           height={height - MARGIN.bottom}
           fill="transparent"
           tabIndex={0}
-          aria-label="Chart: use left and right arrow keys to read values"
+          aria-label={tr(
+            "Use left and right arrow keys to read values",
+            "ମୂଲ୍ୟ ଦେଖିବାକୁ ବାମ ଓ ଡାହାଣ ତୀର ଚାବି ବ୍ୟବହାର କରନ୍ତୁ",
+          )}
           onPointerMove={onMove}
           onPointerLeave={() => setActive(null)}
           onFocus={() => setActive((a) => a ?? xs[xs.length - 1] ?? null)}

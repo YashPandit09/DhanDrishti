@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "../api";
 import { CropExplorer } from "../components/CropExplorer";
@@ -11,24 +10,8 @@ import { RainColumns } from "../components/RainColumns";
 import { ErrorNote, Loading, WarningIcon } from "../components/State";
 import { dateLabel, driverValue, leadName, monthName, paddyQuintalPerAcre, signed, signedPct, tHa } from "../format";
 import { useAsync } from "../hooks";
-import { t } from "../i18n";
+import { districtName, driverLabel, month, tr } from "../i18n";
 import type { Lead } from "../types";
-
-/** IMD classification by maximum sustained wind (knots). */
-function imdCategory(kt: number): string {
-  if (kt >= 120) return "Super cyclonic storm";
-  if (kt >= 90) return "Extremely severe cyclonic storm";
-  if (kt >= 64) return "Very severe cyclonic storm";
-  if (kt >= 48) return "Severe cyclonic storm";
-  return "Cyclonic storm";
-}
-
-const MODEL_NAMES: Record<string, string> = {
-  "trend|none|w=all": "trend only",
-  "ridge|compact|w=all": "trend + weather (ridge regression)",
-  "lgbm|compact|w=all": "trend + weather (gradient boosting)",
-  "ensemble|compact|w=all": "trend + weather (ensemble average)",
-};
 
 export default function DistrictPage() {
   const { slug = "" } = useParams();
@@ -36,10 +19,9 @@ export default function DistrictPage() {
   const detail = useAsync((s) => api.district(slug, s), [slug]);
   const fcs = useAsync((s) => api.districtForecasts(slug, s), [slug]);
 
-  const years = useMemo(
-    () => (meta.data ? Object.keys(meta.data.forecast_years).map(Number).sort((a, b) => a - b) : []),
-    [meta.data],
-  );
+  const years = Object.keys(meta.data?.forecast_years ?? {})
+    .map(Number)
+    .sort((a, b) => b - a);
   const [params, setParams] = useSearchParams();
   const yearParam = Number(params.get("season"));
   const yearSel = years.includes(yearParam) ? yearParam : null;
@@ -60,16 +42,32 @@ export default function DistrictPage() {
       },
       { replace: true },
     );
-  const year = yearSel ?? years[years.length - 1];
+  const year = yearSel ?? years[0];
   const available = meta.data?.forecast_years[String(year)] ?? [];
   const lead = leadSel && available.includes(leadSel) ? leadSel : available[available.length - 1];
 
   const bt = useAsync((s) => (lead ? api.backtest(slug, lead, s) : Promise.resolve(undefined)), [slug, lead]);
   const season = useAsync((s) => (year ? api.seasonWeather(slug, year, s) : Promise.resolve(undefined)), [slug, year]);
-  const worstMisses = useAsync(() => api.districtErrorAnalysis(slug, lead, 5), [slug, lead]);
+  const worstMisses = useAsync(
+    (s) => (lead ? api.districtErrorAnalysis(slug, lead, 5, s) : Promise.resolve(undefined)),
+    [slug, lead],
+  );
 
-  if (detail.error) return <ErrorNote error={detail.error} />;
-  if (!detail.data || !meta.data) return <Loading />;
+  const error = detail.error ?? meta.error ?? fcs.error;
+  if (error) return <ErrorNote error={error} />;
+  if (!detail.data || !meta.data || !fcs.data) return <Loading />;
+  if (!year || !lead) return <p>{tr("No forecast available.", "ଅନୁମାନ ଉପଲବ୍ଧ ନାହିଁ।")}</p>;
+  const official = tr("Official", "ସରକାରୀ");
+  const predicted = tr("Forecast", "ଅନୁମାନ");
+  const range = tr("80% range", "80% ସୀମା");
+  const miss = tr("Error", "ତ୍ରୁଟି");
+  const kharif = tr("Kharif", "ଖରିଫ");
+  const modelNames: Record<string, string> = {
+    trend: tr("Trend only", "କେବଳ ଧାରା"),
+    ensemble: tr("Weather ensemble", "ପାଣିପାଗ ଆଧାରିତ ମିଶ୍ରଣ"),
+    ridge: "Ridge",
+    lgbm: "LightGBM",
+  };
 
   const d = detail.data;
   const forecast = fcs.data?.forecasts.find((f) => f.year === year && f.lead === lead);
@@ -78,9 +76,12 @@ export default function DistrictPage() {
   const futureForLead = (fcs.data?.forecasts ?? []).filter((f) => f.lead === lead).sort((a, b) => a.year - b.year);
   const lastOfficial = [...d.kharif_rice].reverse().find((r) => r.yield_t_ha != null);
   const rows = bt.data?.rows ?? [];
-  const months = season.data?.months ?? [];
+  const cutoff = forecast ? Number(forecast.issued_after.slice(5, 7)) : 0;
+  const months = season.data?.months.filter((m) => m.month <= cutoff) ?? [];
 
-  const pastMisses = rows.filter((r) => r.actual != null && r.forecast != null && r.year >= 2015);
+  const pastMisses = rows.filter(
+    (r) => r.actual != null && r.forecast != null && r.year >= 2015 && r.year <= 2024 && r.actual > 0,
+  );
   const mape = pastMisses.length
     ? (pastMisses.reduce((acc, r) => acc + Math.abs(r.forecast! / r.actual! - 1), 0) / pastMisses.length) * 100
     : null;
@@ -91,11 +92,11 @@ export default function DistrictPage() {
       <table>
         <thead>
           <tr>
-            <th>Kharif</th>
-            <th className="num">Official (t/ha)</th>
-            <th className="num">Forecast (t/ha)</th>
-            <th className="num">80% range</th>
-            <th className="num">Miss</th>
+            <th>{kharif}</th>
+            <th className="num">{official} (t/ha)</th>
+            <th className="num">{predicted} (t/ha)</th>
+            <th className="num">{range}</th>
+            <th className="num">{miss}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,11 +104,18 @@ export default function DistrictPage() {
             <tr key={r.year}>
               <td>
                 {r.year}
-                {r.qc_flag ? <span className="muted small"> · {r.qc_flag.replace("_", " ")}</span> : null}
+                {r.qc_flag ? (
+                  <span className="muted small">
+                    {" "}
+                    · {tr(r.qc_flag.replace("_", " "), r.qc_flag === "unusually_high" ? "ଅସାଧାରଣ ଅଧିକ" : "ଅସାଧାରଣ କମ୍")}
+                  </span>
+                ) : null}
               </td>
               <td className="num">{r.actual?.toFixed(2) ?? "–"}</td>
               <td className="num">{r.forecast?.toFixed(2) ?? "–"}</td>
-              <td className="num">{r.lo80 != null && r.hi80 != null ? `${r.lo80.toFixed(2)}–${r.hi80.toFixed(2)}` : "–"}</td>
+              <td className="num">
+                {r.lo80 != null && r.hi80 != null ? `${r.lo80.toFixed(2)}–${r.hi80.toFixed(2)}` : "–"}
+              </td>
               <td className="num">{r.actual && r.forecast ? signedPct((r.forecast / r.actual - 1) * 100) : "–"}</td>
             </tr>
           ))}
@@ -121,11 +129,11 @@ export default function DistrictPage() {
       <table>
         <thead>
           <tr>
-            <th>Month</th>
-            <th className="num">Rainfall (mm)</th>
-            <th className="num">Normal (mm)</th>
-            <th className="num">Of normal</th>
-            <th className="num">Heavy-rain days</th>
+            <th>{tr("Month", "ମାସ")}</th>
+            <th className="num">{tr("Rainfall (mm)", "ବର୍ଷା (ମିମି)")}</th>
+            <th className="num">{tr("Normal (mm)", "ସ୍ୱାଭାବିକ (ମିମି)")}</th>
+            <th className="num">{tr("Of normal", "ସ୍ୱାଭାବିକର ଶତକଡ଼ା")}</th>
+            <th className="num">{tr("Heavy-rain days", "ପ୍ରବଳ ବର୍ଷା ଦିନ")}</th>
           </tr>
         </thead>
         <tbody>
@@ -134,7 +142,9 @@ export default function DistrictPage() {
               <td>{monthName(m.month)}</td>
               <td className="num">{m.prcp == null ? "–" : Math.round(m.prcp)}</td>
               <td className="num">{m.prcp_normal == null ? "–" : Math.round(m.prcp_normal)}</td>
-              <td className="num">{m.prcp != null && m.prcp_normal ? `${Math.round((m.prcp / m.prcp_normal) * 100)}%` : "–"}</td>
+              <td className="num">
+                {m.prcp != null && m.prcp_normal ? `${Math.round((m.prcp / m.prcp_normal) * 100)}%` : "–"}
+              </td>
               <td className="num">{m.heavy_days ?? "–"}</td>
             </tr>
           ))}
@@ -157,64 +167,69 @@ export default function DistrictPage() {
     <>
       <div className="page-head">
         <Link className="back-crumb" to={`/?season=${year}&lead=${lead}`}>
-          ← Back to Outlook
+          ← {tr("Back to Outlook", "ପୂର୍ବାନୁମାନକୁ ଫେରନ୍ତୁ")}
         </Link>
-        <h1>{d.name}</h1>
-        <p>
-          {d.aliases.length ? `Also written ${d.aliases.join(", ")}. ` : ""}
-          Latest official Kharif rice yield: {lastOfficial ? `${tHa(lastOfficial.yield_t_ha)} (${lastOfficial.year})` : "–"}.
-        </p>
-        <div className="tag-row">
-          <span className="info-tag">Kharif {year}</span>
-          {d.coastal && <span className="info-tag">Coastal district</span>}
-          {d.kbk && <span className="info-tag">KBK drought-prone region</span>}
-          {lead && <span className="info-tag">Issued after {leadName(lead)}</span>}
-        </div>
-      </div>
-
-      <div className="filters" role="group" aria-label="Forecast filters">
-        <label className="field">
-          Season
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                Kharif {y}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="field">
-          Forecast issued after
-          <div className="seg" role="group" aria-label="Forecast issue date">
-            {meta.data.leads.map((l) => (
-              <button key={l} type="button" aria-pressed={l === lead} disabled={!available.includes(l)} onClick={() => setLead(l)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid-2">
-        <div className="card" aria-labelledby="fc-h">
-          <div className="card-head">
-            <div>
-              <h2 id="fc-h">Kharif {year} forecast · issued after the {lead ? leadName(lead) : ""}</h2>
+        <div className="opening">
+          <div>
+            <h1>{districtName(d)}</h1>
+            <p>
+              {tr("Latest official yield", "ସଦ୍ୟତମ ସରକାରୀ ଅମଳ")} ·{" "}
+              {lastOfficial ? `${tHa(lastOfficial.yield_t_ha)} (${lastOfficial.year})` : "–"}
+            </p>
+            <div className="tag-row">
+              {d.coastal && <span className="info-tag">{tr("Coastal district", "ଉପକୂଳ ଜିଲ୍ଲା")}</span>}
+              {d.kbk && <span className="info-tag">{tr("Drought-prone KBK region", "ମରୁଡ଼ି ପ୍ରବଣ କେବିକେ ଅଞ୍ଚଳ")}</span>}
+              {d.aliases.length > 0 && (
+                <span className="info-tag">
+                  {tr("Also written", "ଅନ୍ୟ ନାମ")} {d.aliases.join(", ")}
+                </span>
+              )}
             </div>
           </div>
+          <div className="filters">
+            <label className="field">
+              {tr("Season", "ଋତୁ")}
+              <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {kharif} {y}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="field">
+              {tr("Forecast at month end", "ମାସ ଶେଷରେ ଅନୁମାନ")}
+              <div className="seg">
+                {meta.data.leads.map((l) => (
+                  <button
+                    key={l}
+                    aria-pressed={lead === l}
+                    disabled={!available.includes(l)}
+                    onClick={() => setLead(l)}
+                  >
+                    {month(l)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="grid-2">
+        <div className="card" aria-labelledby="fc-h">
+          <h2 id="fc-h">
+            {tr("Rice yield forecast", "ଚାଉଳ ଅମଳ ଅନୁମାନ")} · {month(lead)} {year}
+          </h2>
           <div className="hero">
-            <span className="hero-label" id="fc-h">
-              Kharif {year} forecast · issued after the {lead ? leadName(lead) : ""}
-            </span>
             <span className="hero-value">
               {forecast ? forecast.forecast_t_ha.toFixed(2) : "–"}
-              <small>t/ha rice</small>
+              <small>t/ha</small>
             </span>
             {forecast && (
               <>
                 <span className="hero-meta">
-                  80% range {forecast.lo80.toFixed(2)}–{forecast.hi80.toFixed(2)} · 90% range {forecast.lo90.toFixed(2)}–
-                  {forecast.hi90.toFixed(2)}
+                  {range} {forecast.lo80.toFixed(2)}–{forecast.hi80.toFixed(2)} · {tr("90% range", "90% ସୀମା")}{" "}
+                  {forecast.lo90.toFixed(2)}–{forecast.hi90.toFixed(2)}
                 </span>
               </>
             )}
@@ -223,27 +238,39 @@ export default function DistrictPage() {
             <>
               <div className="tiles">
                 <div className="tile">
-                  <div className="tile-label">vs trend</div>
+                  <div className="tile-label">{tr("vs trend", "ଧାରାଠାରୁ")}</div>
                   <div className="tile-value">{signedPct(trendDelta ?? 0, 1)}</div>
-                  <div className="tile-note">trend {forecast.trend_t_ha.toFixed(2)} t/ha</div>
+                  <div className="tile-note">
+                    {tr("Trend", "ଧାରା")} {forecast.trend_t_ha.toFixed(2)} t/ha
+                  </div>
                 </div>
                 <div className="tile">
-                  <div className="tile-label">vs {lastOfficial?.year ?? "last"} official</div>
+                  <div className="tile-label">
+                    {tr("vs official", "ସରକାରୀ ଅମଳଠାରୁ")} {lastOfficial?.year}
+                  </div>
                   <div className="tile-value">
-                    {lastOfficial?.yield_t_ha ? signedPct((forecast.forecast_t_ha / lastOfficial.yield_t_ha - 1) * 100, 0) : "–"}
+                    {lastOfficial?.yield_t_ha
+                      ? signedPct((forecast.forecast_t_ha / lastOfficial.yield_t_ha - 1) * 100, 0)
+                      : "–"}
                   </div>
                   <div className="tile-note">{tHa(lastOfficial?.yield_t_ha)}</div>
                 </div>
                 <div className="tile">
-                  <div className="tile-label">As paddy, roughly</div>
+                  <div className="tile-label">{tr("As paddy, roughly", "ଆନୁମାନିକ ଧାନ")}</div>
                   <div className="tile-value">{paddyQuintalPerAcre(forecast.forecast_t_ha).toFixed(1)}</div>
-                  <div className="tile-note">quintal per acre</div>
+                  <div className="tile-note">{tr("quintal per acre", "କ୍ୱିଣ୍ଟାଲ ପ୍ରତି ଏକର")}</div>
                 </div>
               </div>
               <p className="small muted" style={{ marginBottom: 0 }}>
-                Method: {MODEL_NAMES[forecast.model] ?? forecast.model}. Season rainfall so far{" "}
-                {signedPct(forecast.season_rain_anomaly_pct)} vs normal.
-                {mape != null ? ` Past forecasts at this issue date missed by ${mape.toFixed(0)}% on average (2015–2024).` : ""}
+                {modelNames[forecast.model.split("|")[0]]} · {tr("Rain vs normal", "ସ୍ୱାଭାବିକଠାରୁ ବର୍ଷାର ତଫାତ")}{" "}
+                {signedPct(forecast.season_rain_anomaly_pct)}
+                {mape != null && (
+                  <>
+                    <br />
+                    {tr("Mean absolute percentage error", "ହାରାହାରି ନିରପେକ୍ଷ ଶତକଡ଼ା ତ୍ରୁଟି")} ({month(lead)} 2015–24) ·{" "}
+                    {mape.toFixed(1)}%
+                  </>
+                )}
               </p>
               {storms.length > 0 && (
                 <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0", display: "grid", gap: 6 }}>
@@ -252,9 +279,10 @@ export default function DistrictPage() {
                       <span className="badge">
                         <WarningIcon />
                         <span>
-                          <strong>{imdCategory(c.max_wind_kt)}:</strong>{" "}
-                          {c.name === "Unnamed depression" ? "unnamed" : c.name}, {dateLabel(c.date)} - passed{" "}
-                          {c.closest_km} km away, up to {c.max_wind_kt} knots
+                          <strong>
+                            {c.name === "Unnamed depression" ? tr("Unnamed storm", "ନାମହୀନ ବାତ୍ୟା") : c.name}
+                          </strong>{" "}
+                          · {dateLabel(c.date)} · {c.closest_km} km · {c.max_wind_kt} {tr("knots", "ନଟ୍")}
                         </span>
                       </span>
                     </li>
@@ -263,21 +291,24 @@ export default function DistrictPage() {
               )}
             </>
           )}
-          {!forecast && <p className="muted">No forecast for this selection.</p>}
+          {!forecast && <p className="muted">{tr("No forecast for this selection.", "ଏହି ଚୟନ ପାଇଁ ଅନୁମାନ ନାହିଁ।")}</p>}
         </div>
 
-        <div className="card" aria-labelledby="drv-h" style={{ marginTop: 16 }}>
-          <h2 id="drv-h">What moves this forecast</h2>
+        <div className="card" aria-labelledby="drv-h">
+          <h2 id="drv-h">{tr("What moves this forecast", "ଅନୁମାନର କାରଣ")}</h2>
           {seasonal.length > 0 ? (
             <>
               <p className="sub">
-                Change from the trend, in tonnes per hectare. Blue raises the forecast, red lowers it.
+                {tr(
+                  "Estimated effects in t/ha. Green raises the forecast and rust lowers it.",
+                  "ଧାରା ତୁଳନାରେ ପରିବର୍ତ୍ତନ (ଟନ୍ ପ୍ରତି ହେକ୍ଟର)। ସବୁଜ ବୃଦ୍ଧି ଓ ମାଟିଆ ହ୍ରାସ ସୂଚାଏ।",
+                )}
               </p>
               <DriverBars
                 format={(v) => signed(v, 2)}
                 bars={seasonal.map((dr) => ({
                   key: dr.feature,
-                  label: dr.label,
+                  label: driverLabel(dr.feature, dr.label),
                   value: driverValue(dr.value, dr.unit),
                   effect: dr.effect_t_ha,
                 }))}
@@ -285,126 +316,151 @@ export default function DistrictPage() {
             </>
           ) : (
             <div className="notice">
-              <strong>Trend only at this issue date.</strong> In recent seasons, weather-adjusted forecasts issued at
-              this point were not more accurate than the district&apos;s trend, so the system uses the trend alone. Other
-              issue dates add rainfall, soil moisture, heat and cyclone information where that has proven useful - see{" "}
-              <Link to="/methodology">How it works</Link>.
+              {forecast?.model.startsWith("trend")
+                ? tr(
+                    "The trend had the lowest recent error for this month. Weather does not adjust this estimate.",
+                    "ଏହି ମାସରେ ଧାରା ପଦ୍ଧତିର ତ୍ରୁଟି ସବୁଠାରୁ କମ୍ ଥିଲା। ପାଣିପାଗ ଏହି ଅନୁମାନକୁ ବଦଳାଏ ନାହିଁ।",
+                  )
+                : tr("No individual weather effects to show.", "ପାଣିପାଗର ପୃଥକ ପ୍ରଭାବ ଉପଲବ୍ଧ ନାହିଁ।")}{" "}
+              <Link to="/methodology">{tr("How it works", "କାର୍ଯ୍ୟ ପ୍ରଣାଳୀ")}</Link>
             </div>
           )}
         </div>
-
-        <div className="card" aria-labelledby="err-h" style={{ marginTop: 16 }}>
-          <h2 id="err-h">{t("worst-misses", "en")}</h2>
-          {worstMisses.error ? (
-            <p className="muted">{t("no-error-analysis", "en")}</p>
-          ) : !worstMisses.data ? (
-            <p className="muted">{t("loading", "en")}</p>
-          ) : worstMisses.data.worst_misses.length === 0 ? (
-            <p className="muted">No historical misses found.</p>
-          ) : (
-            <>
-              <p className="sub">
-                Out-of-sample backtests show when the forecast missed the official yield. Rows are sorted by largest absolute miss.
-              </p>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Year</th>
-                      <th className="num">Official (t/ha)</th>
-                      <th className="num">Forecast (t/ha)</th>
-                      <th className="num">Miss (t/ha)</th>
-                      <th className="num">Miss (%)</th>
-                      <th className="num">Inside 80%</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {worstMisses.data.worst_misses.map((m: { year: number; actual_t_ha: number | null; forecast_t_ha: number | null; error_t_ha: number | null; error_pct: number | null; within_80_percent: boolean | null; qc_flag: string | null }) => (
-                      <tr key={m.year}>
-                        <td>{m.year}</td>
-                        <td className="num">{m.actual_t_ha?.toFixed(2) ?? "–"}</td>
-                        <td className="num">{m.forecast_t_ha?.toFixed(2) ?? "–"}</td>
-                        <td className="num">
-                          {m.error_t_ha != null
-                            ? (m.error_t_ha >= 0 ? "+" : "") + m.error_t_ha.toFixed(2)
-                            : "–"}
-                        </td>
-                        <td className="num">
-                          {m.error_pct != null
-                            ? (m.error_pct >= 0 ? "+" : "") + m.error_pct.toFixed(1) + "%"
-                            : "–"}
-                        </td>
-                        <td className="num">
-                          {m.within_80_percent ? "Yes" : "No"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
       </div>
+      <div className="stack district-detail">
+        {bt.error ? (
+          <ErrorNote error={bt.error} />
+        ) : (
+          <Figure
+            title={tr("Forecast history", "ପୂର୍ବାନୁମାନର ଇତିହାସ")}
+            subtitle={
+              <>
+                {" "}
+                {tr("Official yields and reconstructed forecasts at the", "ସରକାରୀ ଅମଳ ଓ ପୂର୍ବ ତଥ୍ୟରୁ ଅନୁମାନ")}{" "}
+                {leadName(lead)}
+              </>
+            }
+            table={backtestTable}
+            busy={bt.loading}
+            footnote={tr(
+              "The shaded band shows the 80% interval. Recent forecasts await official yields.",
+              "ରଙ୍ଗିନ ଅଞ୍ଚଳ 80% ସୀମା ଦେଖାଏ। ନୂଆ ଅନୁମାନ ପାଇଁ ସରକାରୀ ତଥ୍ୟ ଆସିନାହିଁ।",
+            )}
+          >
+            <ul className="legend">
+              <LegendLine color="var(--series-1)" label={official} />
+              <LegendLine color="var(--series-2)" label={predicted} />
+              <LegendRect color="var(--band-2)" label={range} />
+            </ul>
+            <LineChart
+              ariaLabel={`${tr("Kharif rice yields and forecasts for", "ଖରିଫ ଅମଳ ଓ ଅନୁମାନ")} ${districtName(d)}`}
+              formatY={(v) => v.toFixed(1)}
+              series={[
+                { id: "actual", label: official, color: "var(--series-1)", dots: true, points: actualPts },
+                { id: "forecast", label: predicted, color: "var(--series-2)", dots: true, points: forecastPts },
+              ]}
+              band={{ color: "var(--band-2)", points: bandPts }}
+              tooltip={(x) => {
+                const r = rows.find((row) => row.year === x);
+                const f = futureForLead.find((ff) => ff.year === x);
+                const fcVal = r?.forecast ?? f?.forecast_t_ha ?? null;
+                const lo = r?.lo80 ?? f?.lo80 ?? null;
+                const hi = r?.hi80 ?? f?.hi80 ?? null;
+                return {
+                  title: `${kharif} ${x}`,
+                  rows: [
+                    {
+                      color: "var(--series-1)",
+                      label: official,
+                      value: r?.actual != null ? tHa(r.actual) : tr("unpublished", "ଅପ୍ରକାଶିତ"),
+                    },
+                    { color: "var(--series-2)", label: predicted, value: tHa(fcVal) },
+                    { label: range, value: lo != null && hi != null ? `${lo.toFixed(2)}–${hi.toFixed(2)}` : "–" },
+                    ...(r?.actual && r?.forecast
+                      ? [{ label: miss, value: signedPct((r.forecast / r.actual - 1) * 100) }]
+                      : []),
+                  ],
+                };
+              }}
+            />
+          </Figure>
+        )}
 
-      <div className="stack" style={{ marginTop: 16 }}>
-        <Figure
-          title="How these forecasts have done before"
-          subtitle={`Each orange point was forecast after the ${lead ? leadName(lead) : ""} using only earlier seasons, then compared with the official yield.`}
-          table={backtestTable}
-          busy={bt.loading}
-          footnote="Shaded: 80% range. The last points without an official value are the current forecasts."
-        >
-          <ul className="legend">
-            <LegendLine color="var(--series-1)" label="Official yield" />
-            <LegendLine color="var(--series-2)" label="Forecast (made before harvest)" />
-            <LegendRect color="var(--band-2)" label="80% range" />
-          </ul>
-          <LineChart
-            ariaLabel={`Official Kharif rice yields and forecasts for ${d.name}`}
-            formatY={(v) => v.toFixed(1)}
-            series={[
-              { id: "actual", label: "Official", color: "var(--series-1)", dots: true, points: actualPts },
-              { id: "forecast", label: "Forecast", color: "var(--series-2)", dots: true, points: forecastPts },
-            ]}
-            band={{ color: "var(--band-2)", points: bandPts }}
-            tooltip={(x) => {
-              const r = rows.find((row) => row.year === x);
-              const f = futureForLead.find((ff) => ff.year === x);
-              const fcVal = r?.forecast ?? f?.forecast_t_ha ?? null;
-              const lo = r?.lo80 ?? f?.lo80 ?? null;
-              const hi = r?.hi80 ?? f?.hi80 ?? null;
-              return {
-                title: `Kharif ${x}`,
-                rows: [
-                  { color: "var(--series-1)", label: "Official", value: r?.actual != null ? tHa(r.actual) : "not yet published" },
-                  { color: "var(--series-2)", label: "Forecast", value: tHa(fcVal) },
-                  { label: "80% range", value: lo != null && hi != null ? `${lo.toFixed(2)}–${hi.toFixed(2)}` : "–" },
-                  ...(r?.actual && r?.forecast ? [{ label: "Miss", value: signedPct((r.forecast / r.actual - 1) * 100) }] : []),
-                ],
-              };
-            }}
-          />
-        </Figure>
-
+        <section className="card" aria-labelledby="err-h">
+          <h2 id="err-h">{tr("Largest forecast errors", "ସବୁଠାରୁ ବଡ଼ ପୂର୍ବାନୁମାନ ତ୍ରୁଟି")}</h2>
+          <p className="sub">
+            {month(lead)} ·{" "}
+            {tr(
+              "Ranked by absolute error. N/A means there was no interval for that year.",
+              "ନିରପେକ୍ଷ ତ୍ରୁଟି କ୍ରମରେ। ସୀମା ଉପଲବ୍ଧ ନଥିଲେ ପ୍ରଯୁଜ୍ୟ ନୁହେଁ।",
+            )}
+          </p>
+          {worstMisses.error ? (
+            <ErrorNote error={worstMisses.error} />
+          ) : !worstMisses.data ? (
+            <Loading />
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{tr("Year", "ବର୍ଷ")}</th>
+                    <th className="num">{official} (t/ha)</th>
+                    <th className="num">{predicted} (t/ha)</th>
+                    <th className="num">{miss} (t/ha)</th>
+                    <th className="num">{miss} (%)</th>
+                    <th className="num">{tr("Inside 80%", "80% ମଧ୍ୟରେ")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {worstMisses.data.worst_misses.map((m) => (
+                    <tr key={m.year}>
+                      <td>{m.year}</td>
+                      <td className="num">{m.actual_t_ha?.toFixed(2) ?? "–"}</td>
+                      <td className="num">{m.forecast_t_ha?.toFixed(2) ?? "–"}</td>
+                      <td className="num">{m.error_t_ha == null ? "–" : signed(m.error_t_ha)}</td>
+                      <td className="num">{signedPct(m.error_pct, 1)}</td>
+                      <td className="num">
+                        {m.within_80_percent == null
+                          ? tr("N/A", "ପ୍ରଯୁଜ୍ୟ ନୁହେଁ")
+                          : m.within_80_percent
+                            ? tr("Yes", "ହଁ")
+                            : tr("No", "ନା")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
         <div className="grid-2">
           <Figure
-            title={`Rainfall this season - Kharif ${year}`}
-            subtitle="Monthly rainfall against the 1991–2020 normal (NASA POWER). Only complete months are shown."
+            title={`${tr("Rainfall through", "ବର୍ଷା ତଥ୍ୟ")} ${month(lead)} ${year}`}
+            subtitle={tr(
+              "Complete months compared with up to 30 prior years (NASA POWER).",
+              "ପୂର୍ଣ୍ଣ ମାସର ବର୍ଷାକୁ ପୂର୍ବ 30 ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ ହାରାହାରି ସହ ତୁଳନା କରାଯାଇଛି (NASA POWER)।",
+            )}
             table={rainTable}
             busy={season.loading}
           >
             <ul className="legend">
-              <LegendRect color="var(--series-1)" label={`${year} rainfall`} />
-              <LegendLine color="var(--ink-2)" label="1991–2020 normal" />
+              <LegendRect color="var(--series-1)" label={`${year} ${tr("rainfall", "ବର୍ଷା")}`} />
+              <LegendLine color="var(--ink-2)" label={tr("Prior average", "ପୂର୍ବ ହାରାହାରି")} />
             </ul>
-            {months.length ? <RainColumns months={months} /> : <p className="muted small">No complete months yet.</p>}
+            {season.error ? (
+              <ErrorNote error={season.error} />
+            ) : months.length ? (
+              <RainColumns months={months} />
+            ) : (
+              <p className="muted small">{tr("No complete months yet.", "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପୂର୍ଣ୍ଣ ମାସ ନାହିଁ।")}</p>
+            )}
           </Figure>
           <LiveWeather slug={slug} />
         </div>
 
         {meta.data.features.market_prices && (
-          <MarketPrices slug={slug} districtName={d.name} commodities={meta.data.commodities} />
+          <MarketPrices slug={slug} districtName={districtName(d)} commodities={meta.data.commodities} />
         )}
 
         <CropExplorer slug={slug} crops={d.crops} />
