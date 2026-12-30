@@ -14,7 +14,7 @@ import sys
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m pipeline", description="KrushiMitra AI data pipeline")
+    parser = argparse.ArgumentParser(prog="python -m pipeline", description="DhanDrishti data pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("fetch", "all"):
         p = sub.add_parser(name)

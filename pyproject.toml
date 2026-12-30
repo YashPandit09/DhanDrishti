@@ -1,5 +1,5 @@
 [project]
-name = "krushimitra-ai"
+name = "dhandrishti"
 version = "1.0.0"
 description = "District-level Kharif rice yield forecasts for Odisha with calibrated uncertainty"
 readme = "README.md"

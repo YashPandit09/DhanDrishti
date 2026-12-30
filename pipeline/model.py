@@ -5,7 +5,7 @@
 * The anomaly model explains the year-to-year deviation from trend using weather and cyclone
   features. It is pooled across districts so that it learns from all 30 at once.
 * Every evaluated forecast is made "rolling-origin": the model for season t is trained only on
-  seasons before t, exactly as it would have been run in real time.
+  seasons before t, using revised historical data where available.
 """
 
 from __future__ import annotations
@@ -175,9 +175,16 @@ def training_frame(target: pd.DataFrame, features: pd.DataFrame, trends: dict[st
     return hist.join(features, on=["district_slug", "year"], how="inner")
 
 
-def fit_season(target: pd.DataFrame, features: pd.DataFrame, cfg: ModelConfig, before_year: int):
+def fit_season(target: pd.DataFrame, features: pd.DataFrame, cfg: ModelConfig, before_year: int, *, trend_cache=None):
     """Fit trends + anomaly model on all seasons strictly before ``before_year``."""
-    trends = fit_trends(target, before_year, cfg.trend_window)
+    # A cache belongs to a single evaluation of one target table. Only the
+    # cutoff and trend window affect this fit, not the lead or anomaly model.
+    if trend_cache is None:
+        trend_cache = {}
+    key = (before_year, cfg.trend_window)
+    if key not in trend_cache:
+        trend_cache[key] = fit_trends(target, before_year, cfg.trend_window)
+    trends = trend_cache[key]
     train = training_frame(target, features, trends, before_year)
     cols = feature_columns(list(features.columns), "compact" if cfg.features == "none" else cfg.features)
     model = MODELS[cfg.model]().fit(train[cols], train["anomaly"].to_numpy())
@@ -196,12 +203,14 @@ def predict_season(trends, model, cols, features: pd.DataFrame, year: int) -> pd
 # --------------------------------------------------------------------------------------
 # Rolling-origin backtest + baselines
 # --------------------------------------------------------------------------------------
-def backtest(target: pd.DataFrame, features_by_lead: dict[str, pd.DataFrame], cfg: ModelConfig) -> pd.DataFrame:
+def backtest(
+    target: pd.DataFrame, features_by_lead: dict[str, pd.DataFrame], cfg: ModelConfig, *, trend_cache=None
+) -> pd.DataFrame:
     last_year = int(target["year"].max())
     out = []
     for lead, feats in features_by_lead.items():
         for year in range(config.FIRST_BACKTEST_YEAR, last_year + 1):
-            trends, model, cols = fit_season(target, feats, cfg, year)
+            trends, model, cols = fit_season(target, feats, cfg, year, trend_cache=trend_cache)
             pred = predict_season(trends, model, cols, feats, year)
             pred["lead"] = lead
             out.append(pred[["district_slug", "year", "lead", "trend", "anomaly_pred", "forecast"]])

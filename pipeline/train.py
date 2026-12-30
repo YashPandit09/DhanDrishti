@@ -42,7 +42,7 @@ PROTOCOL_HISTORY = (
     "each lead time and season it uses whichever pool member had the lowest error over the previous eight seasons "
     "- something a forecaster could have done in real time. Because this change was made after seeing the first "
     "test results, the test-period numbers of the online system are not fully independent; both protocols are "
-    "reported side by side."
+    "reported side by side. Historical weather and cyclone records can include later revisions."
 )
 KEYS = ["district_slug", "year", "lead"]
 ALL_CONFIGS = {c.key: c for c in (*CANDIDATES, ENSEMBLE)}
@@ -143,9 +143,10 @@ def coverage_report(bt: pd.DataFrame) -> dict:
 # --------------------------------------------------------------------------------------
 def evaluate(target: pd.DataFrame, feats: dict[str, pd.DataFrame]):
     backtests: dict[str, pd.DataFrame] = {}
+    trend_cache = {}
     for cfg in CANDIDATES:
         log.info("backtest %s", cfg.key)
-        backtests[cfg.key] = backtest(target, feats, cfg)
+        backtests[cfg.key] = backtest(target, feats, cfg, trend_cache=trend_cache)
     backtests[ENSEMBLE.key] = combine([backtests[m.key] for m in ENSEMBLE_MEMBERS], ENSEMBLE.key)
 
     ref = backtests[REFERENCE.key][[*KEYS, "forecast"]].rename(columns={"forecast": "trend_ref"})
@@ -363,7 +364,7 @@ def run(today: date | None = None) -> dict:
             "validation_seasons": list(config.VALIDATION_YEARS),
             "test_seasons": list(config.TEST_YEARS),
             "selection": chosen_report["description"],
-            "intervals": "split conformal on the previous 10 seasons' relative errors of the deployed system, "
+            "intervals": "rolling conformal on up to 10 prior seasons' relative errors of the deployed system, "
             "same lead time",
             "leads": {k: f"issued after the end of month {v}" for k, v in config.LEAD_MONTHS.items()},
             "disclosure": PROTOCOL_HISTORY,

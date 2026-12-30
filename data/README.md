@@ -9,7 +9,7 @@
 | `districts.geojson` | Simplified district boundaries for the map | geoBoundaries gbOpen IND ADM2 2021 (ODbL 1.0) |
 | `yields_odisha.csv` | Area, production and yield for every crop and season, 1997-98 onwards | DES + UPAg via India Data Portal (ODC-By) |
 | `kharif_rice.csv` | The forecast target: Kharif (autumn + winter) rice per district-season, with quality labels | DES + UPAg (ODC-By) |
-| `weather_monthly.csv` | Monthly rainfall and temperature per district with 1991-2020 normals | NASA POWER |
+| `weather_monthly.csv` | Monthly rainfall and temperature per district with averages of complete months from up to 30 prior years (blank without history) | NASA POWER |
 | `backtest.csv` | Out-of-sample forecasts of the deployed system for every past season and issue date | derived |
 | `forecasts.json` | Current-season forecasts, intervals and drivers, plus state-wide figures | derived |
 | `evaluation.json` | Every candidate's scores, baselines, coverage and the protocol | derived |

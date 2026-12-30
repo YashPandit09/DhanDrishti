@@ -69,10 +69,10 @@ def monthly_table(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def climatology(monthly: pd.DataFrame) -> pd.DataFrame:
-    """1991-2020 monthly normals (WMO standard period)."""
-    y0, y1 = config.CLIMATOLOGY_YEARS
-    base = monthly[(monthly.index.get_level_values("year") >= y0) & (monthly.index.get_level_values("year") <= y1)]
+def climatology(monthly: pd.DataFrame, before_year: int) -> pd.DataFrame:
+    """Use complete months from up to 30 earlier seasons, never the target year."""
+    years = monthly.index.get_level_values("year")
+    base = monthly[(years >= before_year - config.NORMAL_WINDOW) & (years < before_year) & monthly["complete"]]
     return base.groupby(level="month")[["prcp", "tmax", "tmin", "srad", "gwet", "rh", "heavy_days"]].mean()
 
 
@@ -157,7 +157,7 @@ def season_features(slug: str, year: int, lead_month: int) -> dict[str, float] |
     """
     df = daily(slug)
     mon = monthly_for(slug)
-    clim = climatology_for(slug)
+    clim = climatology_for(slug, year)
     months = [m for m in config.SEASON_MONTHS if m <= lead_month]
     for m in months:
         if (year, m) not in mon.index or not bool(mon.loc[(year, m), "complete"]):
@@ -235,8 +235,8 @@ def monthly_for(slug: str) -> pd.DataFrame:
 
 
 @cache
-def climatology_for(slug: str) -> pd.DataFrame:
-    return climatology(monthly_for(slug))
+def climatology_for(slug: str, year: int) -> pd.DataFrame:
+    return climatology(monthly_for(slug), year)
 
 
 def feature_table(lead: str, years: range) -> pd.DataFrame:
@@ -252,13 +252,13 @@ def feature_table(lead: str, years: range) -> pd.DataFrame:
 
 
 def weather_monthly_export() -> pd.DataFrame:
-    """Monthly weather with 1991-2020 normals, for the app's 'season so far' panels."""
+    """Monthly weather with trailing normals, for the app's 'season so far' panels."""
     frames = []
     for d in config.DISTRICTS:
         mon = monthly_for(d.slug)
-        clim = climatology_for(d.slug)
         m = mon[mon["complete"]].reset_index()
-        m = m.merge(clim[["prcp", "tmax", "tmin"]].add_suffix("_normal"), left_on="month", right_index=True)
+        normals = pd.concat({y: climatology_for(d.slug, int(y)) for y in m["year"].unique()}, names=["year", "month"])
+        m = m.join(normals[["prcp", "tmax", "tmin"]].add_suffix("_normal"), on=["year", "month"])
         m.insert(0, "district_slug", d.slug)
         frames.append(m)
     out = pd.concat(frames, ignore_index=True)

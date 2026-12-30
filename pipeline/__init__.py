@@ -1,1 +1,1 @@
-"""KrushiMitra AI data and modelling pipeline."""
+"""DhanDrishti data and modelling pipeline."""
