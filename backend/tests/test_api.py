@@ -9,6 +9,13 @@ def test_health(client):
     assert body["data_generated_at"]
 
 
+def test_health_reports_only_a_valid_render_commit(client, monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "ab" * 20)
+    assert client.get("/api/health").json()["commit"] == "ab" * 20
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "unexpected input")
+    assert "commit" not in client.get("/api/health").json()
+
+
 def test_meta_lists_forecast_years_and_disables_markets_by_default(client):
     meta = client.get("/api/meta").json()
     assert meta["features"] == {"market_prices": False, "live_weather": True}

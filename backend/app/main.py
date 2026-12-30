@@ -7,6 +7,8 @@ and, in production, the built React frontend from the same origin.
 from __future__ import annotations
 
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
@@ -87,7 +89,11 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
     # ------------------------------------------------------------------ metadata
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
-        return {"status": "ok", "version": __version__, "data_generated_at": store.forecasts["generated_at"]}
+        result = {"status": "ok", "version": __version__, "data_generated_at": store.forecasts["generated_at"]}
+        commit = os.getenv("RENDER_GIT_COMMIT", "")
+        if re.fullmatch(r"[0-9a-f]{40}", commit):
+            result["commit"] = commit
+        return result
 
     @app.get("/api/meta", tags=["meta"])
     def meta() -> dict:
