@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 
     live_rate_limit_per_minute: int = Field(default=60, ge=1, le=10_000)
+    weather_cache_path: Path = Field(default_factory=lambda: Path(tempfile.gettempdir()) / "dhandrishti" / "weather.db")
+    weather_stale_seconds: int = Field(default=21600, ge=0, le=86400)
     weather_cache_seconds: int = Field(default=1800, ge=60)
     market_cache_seconds: int = Field(default=6 * 3600, ge=300)
     upstream_timeout_seconds: float = Field(default=10.0, gt=0, le=60)

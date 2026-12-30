@@ -5,7 +5,7 @@
 * The anomaly model explains the year-to-year deviation from trend using weather and cyclone
   features. It is pooled across districts so that it learns from all 30 at once.
 * Every evaluated forecast is made "rolling-origin": the model for season t is trained only on
-  seasons before t, exactly as it would have been run in real time.
+  seasons before t, using revised historical data where available.
 """
 
 from __future__ import annotations
@@ -95,11 +95,11 @@ class RidgeAnomaly:
 
 class LGBMAnomaly:
     name = "lgbm"
+    ROUNDS = 300
 
     PARAMS = dict(
         objective="huber",
         alpha=0.2,
-        n_estimators=300,
         learning_rate=0.03,
         num_leaves=8,
         min_child_samples=25,
@@ -108,7 +108,7 @@ class LGBMAnomaly:
         colsample_bytree=0.7,
         reg_lambda=2.0,
         random_state=42,
-        n_jobs=1,
+        num_threads=1,
         deterministic=True,
         force_col_wise=True,
         verbose=-1,
@@ -116,14 +116,19 @@ class LGBMAnomaly:
 
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> LGBMAnomaly:
         self.columns_ = list(X.columns)
-        self.model_ = lgb.LGBMRegressor(**self.PARAMS).fit(X, y)
+        # LightGBM otherwise round-trips even freshly trained trees through its
+        # text loader (CVE-2026-92786). Retain the native booster and release
+        # training data explicitly. Never accept a pretrained model.
+        data = lgb.Dataset(X, label=y)
+        self.model_ = lgb.train(self.PARAMS, data, num_boost_round=self.ROUNDS, keep_training_booster=True)
+        self.model_.free_dataset()
         return self
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
-        return self.model_.predict(X[self.columns_])
+        return self.model_.predict(X[self.columns_], num_threads=1)
 
     def contributions(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-        out = self.model_.predict(X[self.columns_], pred_contrib=True)  # TreeSHAP values + bias column
+        out = self.model_.predict(X[self.columns_], pred_contrib=True, num_threads=1)  # TreeSHAP + bias
         return out[:, :-1], out[:, -1]
 
 
@@ -175,9 +180,16 @@ def training_frame(target: pd.DataFrame, features: pd.DataFrame, trends: dict[st
     return hist.join(features, on=["district_slug", "year"], how="inner")
 
 
-def fit_season(target: pd.DataFrame, features: pd.DataFrame, cfg: ModelConfig, before_year: int):
+def fit_season(target: pd.DataFrame, features: pd.DataFrame, cfg: ModelConfig, before_year: int, *, trend_cache=None):
     """Fit trends + anomaly model on all seasons strictly before ``before_year``."""
-    trends = fit_trends(target, before_year, cfg.trend_window)
+    # A cache belongs to a single evaluation of one target table. Only the
+    # cutoff and trend window affect this fit, not the lead or anomaly model.
+    if trend_cache is None:
+        trend_cache = {}
+    key = (before_year, cfg.trend_window)
+    if key not in trend_cache:
+        trend_cache[key] = fit_trends(target, before_year, cfg.trend_window)
+    trends = trend_cache[key]
     train = training_frame(target, features, trends, before_year)
     cols = feature_columns(list(features.columns), "compact" if cfg.features == "none" else cfg.features)
     model = MODELS[cfg.model]().fit(train[cols], train["anomaly"].to_numpy())
@@ -196,12 +208,14 @@ def predict_season(trends, model, cols, features: pd.DataFrame, year: int) -> pd
 # --------------------------------------------------------------------------------------
 # Rolling-origin backtest + baselines
 # --------------------------------------------------------------------------------------
-def backtest(target: pd.DataFrame, features_by_lead: dict[str, pd.DataFrame], cfg: ModelConfig) -> pd.DataFrame:
+def backtest(
+    target: pd.DataFrame, features_by_lead: dict[str, pd.DataFrame], cfg: ModelConfig, *, trend_cache=None
+) -> pd.DataFrame:
     last_year = int(target["year"].max())
     out = []
     for lead, feats in features_by_lead.items():
         for year in range(config.FIRST_BACKTEST_YEAR, last_year + 1):
-            trends, model, cols = fit_season(target, feats, cfg, year)
+            trends, model, cols = fit_season(target, feats, cfg, year, trend_cache=trend_cache)
             pred = predict_season(trends, model, cols, feats, year)
             pred["lead"] = lead
             out.append(pred[["district_slug", "year", "lead", "trend", "anomaly_pred", "forecast"]])

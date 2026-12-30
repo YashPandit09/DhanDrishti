@@ -1,405 +1,332 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api } from "../api";
-import { classFor, DIVERGING, SEQUENTIAL, tokenVar } from "../colors";
+import { DIVERGING, SEQUENTIAL } from "../colors";
 import { ChoroplethMap, ScaleLegend, type MapDatum } from "../components/ChoroplethMap";
 import { Figure } from "../components/Figure";
-import { ErrorNote, MapSkeleton } from "../components/State";
-import { dateLabel, leadName, signedPct, tHa } from "../format";
+import { ErrorNote, Loading } from "../components/State";
+import { dateLabel, signedPct, tHa } from "../format";
 import { useAsync } from "../hooks";
-import type { Forecast, Lead } from "../types";
+import { districtName, matches, month, tr } from "../i18n";
+import type { Lead } from "../types";
 
 type SortKey = "name" | "forecast" | "anomaly" | "rain";
 
 export default function Overview() {
-  const meta = useAsync((s) => api.meta(s), []);
-  const geo = useAsync((s) => api.geojson(s), []);
-  const districts = useAsync((s) => api.districts(s), []);
-  const card = useAsync((s) => api.modelCard(s), []);
-
-  const years = useMemo(
-    () => (meta.data ? Object.keys(meta.data.forecast_years).map(Number).sort((a, b) => a - b) : []),
-    [meta.data],
-  );
+  const meta = useAsync(api.meta, []);
+  const geo = useAsync(api.geojson, []);
+  const districts = useAsync(api.districts, []);
+  const card = useAsync(api.modelCard, []);
   const [params, setParams] = useSearchParams();
-  const yearParam = Number(params.get("season"));
-  const yearSel = years.includes(yearParam) ? yearParam : null;
-  const leadSel = params.get("lead") as Lead | null;
-  const selectedDistrict = params.get("district") ?? "";
-  const setYear = (y: number) =>
-    setParams(
-      (p) => {
-        p.set("season", String(y));
-        return p;
-      },
-      { replace: true },
-    );
-  const setLead = (l: Lead) =>
-    setParams(
-      (p) => {
-        p.set("lead", l);
-        return p;
-      },
-      { replace: true },
-    );
-  const selectDistrict = (slug: string | null) =>
-    setParams(
-      (p) => {
-        if (slug) p.set("district", slug);
-        else p.delete("district");
-        return p;
-      },
-      { replace: true },
-    );
-  const [colorChoice, setColorBy] = useState<"anomaly" | "level" | null>(null);
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "anomaly", desc: false });
-  const [query, setQuery] = useState("");
-  const [showAllDistricts, setShowAllDistricts] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
-      e.preventDefault();
-      searchInputRef.current?.focus();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const year = yearSel ?? years[years.length - 1];
+  const years = Object.keys(meta.data?.forecast_years ?? {})
+    .map(Number)
+    .sort((a, b) => b - a);
+  const year = years.find((y) => y === Number(params.get("season"))) ?? years[0];
   const available = meta.data?.forecast_years[String(year)] ?? [];
-  const lead = leadSel && available.includes(leadSel) ? leadSel : available[available.length - 1];
-  const map = useAsync((s) => (year && lead ? api.forecastMap(year, lead, s) : Promise.resolve(undefined)), [year, lead]);
-
-  const names = useMemo(() => Object.fromEntries((districts.data ?? []).map((d) => [d.slug, d.name])), [districts.data]);
-  const rows: Forecast[] = useMemo(() => map.data?.districts ?? [], [map.data]);
-
-  const filteredDistricts = useMemo(() => {
-    const list = districts.data ?? [];
-    const q = query.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter((d) => d.name.toLowerCase().includes(q) || d.aliases.some((a) => a.toLowerCase().includes(q)));
-  }, [districts.data, query]);
-
-  const anyDeviation = rows.some((r) => Math.abs(r.forecast_t_ha / r.trend_t_ha - 1) > 0.03);
-  const colorBy = colorChoice ?? (anyDeviation ? "anomaly" : "level");
-  const scale = colorBy === "anomaly" ? DIVERGING : SEQUENTIAL;
-  const mapData = useMemo(() => {
-    const out: Record<string, MapDatum> = {};
-    for (const r of rows) {
-      out[r.district_slug] = {
-        slug: r.district_slug,
-        name: names[r.district_slug] ?? r.district_slug,
-        value: colorBy === "anomaly" ? (r.forecast_t_ha / r.trend_t_ha - 1) * 100 : r.forecast_t_ha,
-        lines: [
-          { label: "Forecast", value: tHa(r.forecast_t_ha) },
-          { label: "80% range", value: `${r.lo80.toFixed(2)}–${r.hi80.toFixed(2)}` },
-          { label: "vs trend", value: signedPct((r.forecast_t_ha / r.trend_t_ha - 1) * 100) },
-        ],
-      };
-    }
-    return out;
-  }, [rows, names, colorBy]);
-
-  if (meta.error) return <ErrorNote error={meta.error} />;
-  if (!meta.data || !geo.data) return <MapSkeleton />;
-
-  const latest = meta.data.last_season_with_official_yield;
-  const status = year > latest + 1 ? "in season" : "awaiting official figures";
-  const below = rows.filter((r) => r.forecast_t_ha < r.trend_t_ha * 0.97).length;
-  const typical = card.data && lead ? card.data.chosen.test_by_lead[lead] : undefined;
-  const stateTypical = card.data && lead ? card.data.chosen.state_test_by_lead?.[lead] : undefined;
-  const coverage = card.data && lead ? card.data.chosen.coverage[lead]?.["80"]?.coverage : undefined;
-  const st = map.data?.state;
-
-  const sorted = [...rows].sort((a, b) => {
-    const val = (r: Forecast) =>
-      sort.key === "name"
-        ? (names[r.district_slug] ?? "")
-        : sort.key === "forecast"
-          ? r.forecast_t_ha
-          : sort.key === "anomaly"
-            ? r.forecast_t_ha / r.trend_t_ha
-            : r.season_rain_anomaly_pct;
-    const va = val(a);
-    const vb = val(b);
-    const c = typeof va === "string" ? va.localeCompare(vb as string) : (va as number) - (vb as number);
-    return sort.desc ? -c : c;
+  const lead = available.find((l) => l === params.get("lead")) ?? available.at(-1);
+  const change = (season: number, l?: Lead) =>
+    setParams({ season: String(season), ...(l ? { lead: l } : {}) }, { replace: true });
+  const map = useAsync(
+    (s) => (year && lead ? api.forecastMap(year, lead, s) : Promise.resolve(undefined)),
+    [year, lead],
+  );
+  const [relative, setRelative] = useState(false);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "forecast", desc: true });
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && e.target !== search.current) {
+        e.preventDefault();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const error = meta.error ?? geo.error ?? districts.error ?? map.error;
+  if (error) return <ErrorNote error={error} />;
+  if (meta.data && !year) return <p>{tr("No upcoming forecasts yet.", "ଏପର୍ଯ୍ୟନ୍ତ ନୂଆ ପୂର୍ବାନୁମାନ ନାହିଁ।")}</p>;
+  if (!lead || !meta.data || !districts.data || !geo.data || !map.data) return <Loading />;
+  const state = map.data.state;
+  const scale = relative ? DIVERGING : SEQUENTIAL;
+  const bySlug = new Map(districts.data.map((d) => [d.slug, d]));
+  const queryString = "season=" + year + "&lead=" + lead;
+  const districtsMap: Record<string, MapDatum> = {};
+  const rows = map.data.districts.map((f) => {
+    const d = bySlug.get(f.district_slug)!;
+    const name = districtName(d);
+    const forecast = f.forecast_t_ha,
+      anomaly = f.anomaly_pct,
+      rain = f.season_rain_anomaly_pct;
+    const range = f.lo80.toFixed(2) + "–" + f.hi80.toFixed(2);
+    districtsMap[d.slug] = {
+      name,
+      slug: d.slug,
+      value: relative ? anomaly : forecast,
+      lines: [
+        { label: tr("Forecast", "ଅନୁମାନ"), value: tHa(forecast) },
+        { label: tr("80% range", "80% ସୀମା"), value: range },
+        { label: tr("vs trend", "ଧାରାଠାରୁ"), value: signedPct(anomaly, 1) },
+      ],
+    };
+    return { d, name, forecast, anomaly, rain, range };
   });
-  const th = (key: SortKey, label: string, num = true) => (
-    <th className={num ? "num" : undefined} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => setSort((s) => ({ key, desc: s.key === key ? !s.desc : false }))}>
-        {label}
-        {sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
+  const filtered = rows
+    .filter((r) => matches(r.d, query))
+    .sort((a, b) => {
+      const k = sort.key;
+      return (sort.desc ? -1 : 1) * (k === "name" ? a.name.localeCompare(b.name) : a[k] - b[k]);
+    });
+  const th = (key: SortKey, label: string) => (
+    <th
+      className={key === "name" ? undefined : "num"}
+      aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}
+    >
+      <button onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : key !== "name" })}>
+        {label} {sort.key === key ? (sort.desc ? "↓" : "↑") : ""}
       </button>
     </th>
   );
-
   const table = (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {th("name", "District", false)}
-            {th("forecast", "Forecast (t/ha)")}
-            <th className="num">80% range</th>
-            {th("anomaly", "vs trend")}
-            {th("rain", "Season rain vs normal")}
+            {th("name", tr("District", "ଜିଲ୍ଲା"))}
+            {th("forecast", "t/ha")}
+            <th className="num">{tr("80% range", "80% ସୀମା")}</th>
+            {th("anomaly", tr("vs trend", "ଧାରାଠାରୁ"))}
+            {th("rain", tr("Rain vs normal", "ବର୍ଷାର ତଫାତ"))}
           </tr>
         </thead>
         <tbody>
-          {sorted.map((r) => {
-            const cls = classFor(scale, mapData[r.district_slug]?.value);
-            const anom = (r.forecast_t_ha / r.trend_t_ha - 1) * 100;
-            return (
-              <tr key={r.district_slug}>
-                <td>
-                  <span className="dot" style={{ background: cls ? tokenVar(cls.token) : "transparent" }} aria-hidden="true" />
-                  <Link className="row-link" to={`/district/${r.district_slug}?season=${year}&lead=${lead}`}>
-                    {names[r.district_slug] ?? r.district_slug}
-                  </Link>
-                </td>
-                <td className="num">
-                  <strong>{r.forecast_t_ha.toFixed(2)}</strong>
-                </td>
-                <td className="num muted">
-                  {r.lo80.toFixed(2)}–{r.hi80.toFixed(2)}
-                </td>
-                <td className="num">
-                  {anom > 0 ? <span style={{ color: "var(--div-pos)" }}>{signedPct(anom)}</span> : anom < 0 ? <span style={{ color: "var(--div-neg)" }}>{signedPct(anom)}</span> : <span>{signedPct(anom)}</span>}
-                </td>
-                <td className="num">{signedPct(r.season_rain_anomaly_pct)}</td>
-              </tr>
-            );
-          })}
+          {filtered.map((r) => (
+            <tr key={r.d.slug}>
+              <td>
+                <Link to={"/district/" + r.d.slug + "?" + queryString}>{r.name}</Link>
+              </td>
+              <td className="num">{r.forecast.toFixed(2)}</td>
+              <td className="num">{r.range}</td>
+              <td className="num">{signedPct(r.anomaly, 1)}</td>
+              <td className="num">{signedPct(r.rain)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   );
-
+  const ev = card.data?.chosen;
+  const above = rows.filter((r) => r.anomaly > 3).length;
+  const below = rows.filter((r) => r.anomaly < -3).length;
   return (
     <>
-      <div className="page-head hero-card">
-        <div className="eyebrow pill-badge">
-          <span className="pulse-dot" aria-hidden="true" />
-          Kharif {year} · {status} · Weather through {dateLabel(meta.data.weather_through)}
+      <section className="opening">
+        <div>
+          <div className="eyebrow">
+            {tr("Kharif season", "ଖରିଫ ଋତୁ")} · {year}
+          </div>
+          <h1>{tr("Odisha rice outlook", "ଓଡ଼ିଶାର ଚାଉଳ ଅମଳ ପୂର୍ବାନୁମାନ")}</h1>
+          <p>
+            {tr(
+              "Explore milled rice yield forecasts across all 30 districts.",
+              "ସମସ୍ତ 30ଟି ଜିଲ୍ଲାର ଚାଉଳ ଅମଳର ଅନୁମାନ ଦେଖନ୍ତୁ।",
+            )}
+          </p>
         </div>
-        <h1>Kharif rice yield outlook for Odisha&apos;s 30 districts</h1>
-        <p>
-          Each forecast starts from the district&apos;s long-run yield trend and &mdash; at issue dates where that has proven
-          useful &mdash; adjusts it for this season&apos;s rainfall, soil moisture, heat and cyclones, using only what was known on
-          the issue date. Ranges are calibrated on past misses.
-        </p>
-
-        {districts.data && districts.data.length > 0 && (
-          <div className="district-finder" style={{ marginTop: 16 }}>
-            <div className="finder-header">
-              <div className="finder-input-wrap">
-                <svg
-                  className="finder-icon"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+        <div className="filters">
+          <label className="field">
+            {tr("Season", "ଋତୁ")}
+            <select value={year} onChange={(e) => change(Number(e.target.value))}>
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </label>
+          <div className="field">
+            {tr("Forecast at month end", "ମାସ ଶେଷରେ ଅନୁମାନ")}
+            <div className="seg">
+              {meta.data.leads.map((l) => (
+                <button
+                  key={l}
+                  disabled={!available.includes(l)}
+                  aria-pressed={lead === l}
+                  onClick={() => change(year, l)}
                 >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-                <input
-                  ref={searchInputRef}
-                  type="search"
-                  className="finder-input"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Jump to your district (e.g. Cuttack, Puri, Balangir)…"
-                  aria-label="Search Odisha districts"
-                />
-                {!query && (
-                  <kbd className="finder-kbd" aria-hidden="true">
-                    /
-                  </kbd>
-                )}
-              </div>
-              <button
-                type="button"
-                className="finder-toggle"
-                aria-expanded={showAllDistricts}
-                onClick={() => setShowAllDistricts((v) => !v)}
-              >
-                {showAllDistricts ? "Collapse" : `Show all ${districts.data.length}`}
-              </button>
-            </div>
-            <div
-              className={`chip-list ${showAllDistricts ? "is-expanded" : "is-scroll"}`}
-              role="list"
-              aria-label="Quick district links"
-            >
-              {filteredDistricts.map((d) => {
-                const isSelected = selectedDistrict.toLowerCase() === d.slug.toLowerCase();
-                return (
-                  <Link
-                    key={d.slug}
-                    role="listitem"
-                    className={`district-chip${isSelected ? " is-active" : ""}`}
-                    to={`/district/${d.slug}?season=${year}&lead=${lead}`}
-                    onClick={() => selectDistrict(d.slug)}
-                  >
-                    {d.name}
-                  </Link>
-                );
-              })}
-              {filteredDistricts.length === 0 && (
-                <span className="small muted">No district matches "{query}".</span>
-              )}
+                  {month(l)}
+                </button>
+              ))}
             </div>
           </div>
-        )}
-      </div>
-
-      <div className="filters" role="group" aria-label="Forecast filters">
-        <label className="field">
-          Season
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                Kharif {y}
-                {y > latest + 1 ? " (in season)" : " (awaiting official figures)"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="field">
-          Forecast issued after
-          <div className="seg" role="group" aria-label="Forecast issue date">
-            {meta.data.leads.map((l) => (
-              <button key={l} type="button" aria-pressed={l === lead} disabled={!available.includes(l)} onClick={() => setLead(l)}>
-                {l}
-              </button>
-            ))}
-          </div>
         </div>
-        <div className="field">
-          Colour districts by
-          <div className="seg" role="group" aria-label="Map colour">
-            <button type="button" aria-pressed={colorBy === "anomaly"} onClick={() => setColorBy("anomaly")}>
-              vs trend
-            </button>
-            <button type="button" aria-pressed={colorBy === "level"} onClick={() => setColorBy("level")}>
-              Yield
-            </button>
+      </section>
+      {state && (
+        <section className="summary">
+          <div>
+            <span>{tr("Statewide yield", "ରାଜ୍ୟର ଅମଳ")}</span>
+            <strong>
+              {state.forecast_t_ha.toFixed(2)} <small>t/ha</small>
+            </strong>
+            <small>{tr("Weighted by rice area", "ଧାନ ଚାଷ କ୍ଷେତ୍ରଫଳ ଅନୁସାରେ")}</small>
           </div>
-        </div>
-      </div>
-
-      <div className="grid-2">
+          <div>
+            <span>{tr("80% prediction range", "80% ଅନୁମାନ ସୀମା")}</span>
+            <strong>
+              {state.lo80.toFixed(2)}–{state.hi80.toFixed(2)}
+            </strong>
+            <small>{tr("Tonnes per hectare", "ଟନ୍ ପ୍ରତି ହେକ୍ଟର")}</small>
+          </div>
+          <div>
+            <span>{tr("Against trend", "ଧାରା ସହ ତୁଳନା")}</span>
+            <strong>{signedPct((state.forecast_t_ha / state.trend_t_ha - 1) * 100, 1)}</strong>
+            <small>
+              {tr("Trend estimate", "ଧାରା ଅନୁମାନ")} {tHa(state.trend_t_ha)}
+            </small>
+          </div>
+          <div>
+            <span>{tr("Forecast model", "ଅନୁମାନ ପଦ୍ଧତି")}</span>
+            <strong>
+              {{ trend: tr("Trend", "ଧାରା"), ridge: "Ridge", lgbm: "LightGBM", ensemble: tr("Ensemble", "ମିଶ୍ରଣ") }[
+                meta.data.model_by_lead[lead]?.split("|")[0]
+              ] ?? "–"}
+            </strong>
+            <small>
+              {tr("Weather through", "ପାଣିପାଗ ତଥ୍ୟ")} {dateLabel(map.data.districts[0].issued_after)}
+            </small>
+          </div>
+        </section>
+      )}
+      <div className="atlas">
         <Figure
-          title={colorBy === "anomaly" ? "Forecast compared with each district's trend" : "Forecast yield by district"}
-          subtitle={`${rows.length || 30} districts shown · Kharif ${year}, issued after the ${lead ? leadName(lead) : ""}. Select a district for details.`}
+          title={tr("District map", "ଜିଲ୍ଲା ମାନଚିତ୍ର")}
           table={table}
           busy={map.loading}
-          footnote="Rice yields are milled-rice equivalent, as published by the Directorate of Economics & Statistics."
+          actions={
+            <div className="seg">
+              <button aria-pressed={!relative} onClick={() => setRelative(false)}>
+                {tr("Yield", "ଅମଳ")}
+              </button>
+              <button aria-pressed={relative} onClick={() => setRelative(true)}>
+                {tr("vs trend", "ଧାରାଠାରୁ")}
+              </button>
+            </div>
+          }
         >
-          <ChoroplethMap
-            geojson={geo.data}
-            data={mapData}
-            linkQuery={`season=${year}&lead=${lead}`}
+          <div className="map-paper">
+            <div className="compass" aria-hidden="true">
+              N
+              <svg viewBox="0 0 18 28">
+                <path fill="currentColor" d="M9 0L17 26 9 20 1 26Z" />
+                <path fill="var(--surface)" d="M9 4L14 22 9 18Z" />
+              </svg>
+            </div>
+            <ChoroplethMap
+              geojson={geo.data}
+              data={districtsMap}
+              scale={scale}
+              ariaLabel={tr("District forecasts", "ଜିଲ୍ଲା ପୂର୍ବାନୁମାନ")}
+              linkQuery={queryString}
+            />
+            <em>{tr("Bay of Bengal", "ବଙ୍ଗୋପସାଗର")}</em>
+          </div>
+          <ScaleLegend
             scale={scale}
-            ariaLabel={`Map of Odisha districts coloured by ${colorBy === "anomaly" ? "forecast versus trend" : "forecast yield"}`}
-            legend={<ScaleLegend scale={scale} title={colorBy === "anomaly" ? "Forecast vs trend" : "Forecast, t/ha"} />}
+            title={
+              relative
+                ? tr("Compared with trend (±3% neutral)", "ଧାରା ସହ ତୁଳନା (±3%)")
+                : tr("Forecast yield · t/ha", "ଅନୁମାନିତ ଅମଳ · t/ha")
+            }
           />
         </Figure>
-
-        <div className="stack">
-          <div className="card" aria-labelledby="state-h">
-            <div className="hero">
-              <span className="hero-label" id="state-h">
-                Odisha, area-weighted forecast
-              </span>
-              <span className="hero-value">
-                {st ? st.forecast_t_ha.toFixed(2) : "–"}
-                <small>t/ha</small>
-              </span>
-              <span className="hero-meta">
-                {st ? `80% range ${st.lo80.toFixed(2)}–${st.hi80.toFixed(2)} · trend ${st.trend_t_ha.toFixed(2)}` : ""}
-              </span>
-            </div>
-            <div className="tiles">
-              <div className="tile">
-                <div className="tile-label">vs trend</div>
-                <div className="tile-value">
-                  {st != null ? signedPct((st.forecast_t_ha / st.trend_t_ha - 1) * 100, 1) : "–"}
-                </div>
-                <div className="tile-note">weather &amp; cyclone adjustment</div>
-              </div>
-              <div className="tile">
-                <div className="tile-label">Districts below trend</div>
-                <div className="tile-value">
-                  {rows.length ? below : "–"} <span className="muted small">of {rows.length}</span>
-                </div>
-                <div className="tile-note">more than 3% below</div>
-              </div>
-              <div className="tile">
-                <div className="tile-label">Weather data through</div>
-                <div className="tile-value" style={{ fontSize: "1.08rem" }}>
-                  {dateLabel(meta.data.weather_through)}
-                </div>
-                <div className="tile-note">NASA POWER, daily</div>
-              </div>
-            </div>
+        <section className="card directory">
+          <div className="card-head">
+            <h2>{tr("Districts", "ଜିଲ୍ଲା")}</h2>
+            <select
+              aria-label={tr("Order districts", "ଜିଲ୍ଲା କ୍ରମ")}
+              value={sort.key + (sort.desc ? "-desc" : "-asc")}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split("-");
+                setSort({ key: key as SortKey, desc: dir === "desc" });
+              }}
+            >
+              {[
+                ["forecast", tr("Yield", "ଅମଳ")],
+                ["name", tr("Name", "ନାମ")],
+                ["anomaly", tr("vs trend", "ଧାରାଠାରୁ")],
+                ["rain", tr("Rain", "ବର୍ଷା")],
+              ].map(([k, v]) =>
+                ["desc", "asc"].map((dir) => (
+                  <option key={k + dir} value={k + "-" + dir}>
+                    {v} {dir === "desc" ? "↓" : "↑"}
+                  </option>
+                )),
+              )}
+            </select>
           </div>
-
-          <div className="card" aria-labelledby="trust-h" style={{ marginTop: 16 }}>
-            <h2 id="trust-h">How much to trust this</h2>
-            {typical ? (
-              <>
-                <div className="trust-stats">
-                  <div className="trust-stat">
-                    <div className="trust-stat-num">{typical.mape.toFixed(0)}%</div>
-                    <div className="trust-stat-label">Avg. district miss (2015&ndash;24)</div>
-                  </div>
-                  {stateTypical && (
-                    <div className="trust-stat">
-                      <div className="trust-stat-num">{stateTypical.mape.toFixed(0)}%</div>
-                      <div className="trust-stat-label">Avg. state-wide miss</div>
-                    </div>
-                  )}
-                  <div className="trust-stat">
-                    <div className="trust-stat-num">{coverage != null ? Math.round(coverage * 100) : "–"}%</div>
-                    <div className="trust-stat-label">Inside 80% range</div>
-                  </div>
-                </div>
-                <p className="sub" style={{ marginBottom: 6 }}>
-                  In 2015–2024 backtests at this issue date, district forecasts missed the official yield by{" "}
-                  <strong>{typical.mape.toFixed(0)}%</strong> on average
-                  {stateTypical ? (
-                    <>
-                      {" "}
-                      (the state-wide figure by <strong>{stateTypical.mape.toFixed(0)}%</strong>)
-                    </>
-                  ) : null}
-                  . The 80% range contained the official figure {coverage != null ? `${Math.round(coverage * 100)}%` : "–"}{" "}
-                  of the time.
-                </p>
-              </>
-            ) : (
-              <p className="sub">Loading backtest results…</p>
-            )}
-            <p className="small muted" style={{ margin: 0 }}>
-              District statistics swing a lot from year to year. Use the range, not just the central number.{" "}
-              <Link to="/methodology">See how it works</Link>.
-            </p>
+          <div className="search">
+            <svg viewBox="0 0 20 20" width="18" aria-hidden="true" stroke="currentColor" fill="none" strokeWidth="1.6">
+              <circle cx="8" cy="8" r="6" />
+              <path d="m13 13 5 5" />
+            </svg>
+            <input
+              type="search"
+              ref={search}
+              placeholder={tr("Find a district", "ଜିଲ୍ଲା ଖୋଜନ୍ତୁ")}
+              aria-label={tr("Find a district", "ଜିଲ୍ଲା ଖୋଜନ୍ତୁ")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {!query && <kbd>/</kbd>}
           </div>
-        </div>
+          <div className="index-head">
+            <span>
+              {filtered.length} {tr("districts", "ଜିଲ୍ଲା")}
+            </span>
+            <span>{tr("Yield", "ଅମଳ")} · t/ha</span>
+          </div>
+          <div className="index-list" key={queryString + query + sort.key + sort.desc}>
+            {filtered.map((r) => (
+              <Link key={r.d.slug} to={"/district/" + r.d.slug + "?" + queryString}>
+                <span>{r.name}</span>
+                <i aria-hidden="true">
+                  <b style={{ width: Math.min(100, (r.forecast / 4) * 100) + "%" }} />
+                </i>
+                <strong>{r.forecast.toFixed(2)}</strong>
+                <span aria-hidden="true">↗</span>
+              </Link>
+            ))}
+            {!filtered.length && <p role="status">{tr("No matching district.", "କୌଣସି ଜିଲ୍ଲା ମିଳିଲା ନାହିଁ।")}</p>}
+          </div>
+        </section>
       </div>
+      <section className="notes grid-2">
+        <div>
+          <h2>{tr("Reading the map", "ମାନଚିତ୍ର ବୁଝନ୍ତୁ")}</h2>
+          <p>
+            {tr(
+              "Select any district to explore rainfall, forecast drivers and past errors. The long-term trend comes from its previous yields.",
+              "ବର୍ଷା, ପୂର୍ବାନୁମାନର କାରଣ ଓ ପୁରୁଣା ତ୍ରୁଟି ଦେଖିବାକୁ ଜିଲ୍ଲା ବାଛନ୍ତୁ। ପୂର୍ବ ଅମଳରୁ ଧାରା ନିର୍ଣ୍ଣୟ ହୁଏ।",
+            )}
+          </p>
+          <strong>
+            {above} {tr("above trend", "ଧାରାଠାରୁ ଅଧିକ")} · {rows.length - above - below}{" "}
+            {tr("within ±3%", "±3% ମଧ୍ୟରେ")} · {below} {tr("below trend", "ଧାରାଠାରୁ କମ୍")}
+          </strong>
+        </div>
+        <div>
+          <h2>{tr("Historical performance", "ପୂର୍ବ ଫଳାଫଳ")}</h2>
+          {ev && (
+            <p>
+              {tr("Mean absolute percentage error, 2015–24", "ହାରାହାରି ଶତକଡ଼ା ତ୍ରୁଟି, 2015–24")} · {month(lead)}
+              <br />
+              {tr("District", "ଜିଲ୍ଲା")} {ev.test_by_lead[lead].mape.toFixed(1)}% · {tr("State", "ରାଜ୍ୟ")}{" "}
+              {ev.state_test_by_lead[lead].mape.toFixed(1)}% · {tr("80% range coverage", "80% ସୀମାରେ")}{" "}
+              {Math.round(ev.coverage[lead]["80"].coverage * 100)}%
+            </p>
+          )}
+          <Link to="/methodology">{tr("Explore the backtests", "ପରୀକ୍ଷା ଫଳ ଦେଖନ୍ତୁ")} →</Link>
+        </div>
+      </section>
     </>
   );
 }

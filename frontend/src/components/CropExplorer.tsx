@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { tr, cropLabel } from "../i18n";
+import { ErrorNote } from "./State";
 import { api } from "../api";
 import { integer, num } from "../format";
 import { useAsync } from "../hooks";
@@ -21,22 +23,25 @@ export function CropExplorer({ slug, crops }: { slug: string; crops: Record<stri
   const [crop, setCrop] = useState(cropNames.includes("Rice") ? "Rice" : (cropNames[0] ?? ""));
   const seasons = crops[crop] ?? [];
   const [seasonSel, setSeason] = useState<string>("");
-  const season = seasons.includes(seasonSel) ? seasonSel : (seasons.includes("Total") ? "Total" : (seasons[0] ?? ""));
+  const season = seasons.includes(seasonSel) ? seasonSel : seasons.includes("Total") ? "Total" : (seasons[0] ?? "");
   const data = useAsync((s) => api.yields(slug, crop, season || undefined, s), [slug, crop, season]);
   const rows = data.data?.rows ?? [];
   const unit = rows.find((r) => r.yield_unit)?.yield_unit ?? "Tonnes/Hectare";
   const unitShort = unit.replace("Tonnes/Hectare", "t/ha").replace("Bales/Hectare", "bales/ha");
 
+  if (data.error) return <ErrorNote error={data.error} />;
   const table = (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Season year</th>
-            <th className="num">Area (ha)</th>
-            <th className="num">Production</th>
-            <th className="num">Yield ({unitShort})</th>
-            <th>Source</th>
+            <th>{tr("Season year", "ଫସଲ ବର୍ଷ")}</th>
+            <th className="num">{tr("Area (ha)", "କ୍ଷେତ୍ରଫଳ (ହେକ୍ଟର)")}</th>
+            <th className="num">{tr("Production", "ଉତ୍ପାଦନ")}</th>
+            <th className="num">
+              {tr("Yield", "ଅମଳ")} ({unitShort})
+            </th>
+            <th>{tr("Source", "ଉତ୍ସ")}</th>
           </tr>
         </thead>
         <tbody>
@@ -45,7 +50,8 @@ export function CropExplorer({ slug, crops }: { slug: string; crops: Record<stri
               <td>{r.agri_year}</td>
               <td className="num">{integer(r.area_ha)}</td>
               <td className="num">
-                {integer(r.production)} <span className="muted small">{r.production_unit.toLowerCase()}</span>
+                {integer(r.production)}{" "}
+                <span className="muted small">{tr(r.production_unit.toLowerCase(), "ଟନ୍")}</span>
               </td>
               <td className="num">{num(r.yield, 2)}</td>
               <td>{r.source}</td>
@@ -58,25 +64,29 @@ export function CropExplorer({ slug, crops }: { slug: string; crops: Record<stri
 
   return (
     <Figure
-      title="Official yields, any crop"
-      subtitle="District statistics as published (DES, extended with UPAg for the newest rice seasons)."
+      title={tr("Official crop yields", "ସରକାରୀ ଫସଲ ଅମଳ")}
+      subtitle={tr("Published district statistics from DES and UPAg.", "DES ଓ UPAg ପ୍ରକାଶିତ ଜିଲ୍ଲା ପରିସଂଖ୍ୟାନ।")}
       table={table}
       busy={data.loading}
       actions={
         <>
           <label className="field">
-            Crop
+            {tr("Crop", "ଫସଲ")}
             <select value={crop} onChange={(e) => setCrop(e.target.value)}>
               {cropNames.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {cropLabel(c)}
+                </option>
               ))}
             </select>
           </label>
           <label className="field">
-            Season
+            {tr("Season", "ଋତୁ")}
             <select value={season} onChange={(e) => setSeason(e.target.value)}>
               {seasons.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {cropLabel(s)}
+                </option>
               ))}
             </select>
           </label>
@@ -85,23 +95,25 @@ export function CropExplorer({ slug, crops }: { slug: string; crops: Record<stri
     >
       {rows.length ? (
         <LineChart
-          ariaLabel={`${crop} ${season} yield by year`}
+          ariaLabel={`${cropLabel(crop)} ${cropLabel(season)} ${tr("yield by year", "ବାର୍ଷିକ ଅମଳ")}`}
           formatY={(v) => (v >= 10 ? v.toFixed(0) : v.toFixed(1))}
-          series={[{ id: "y", label: `${crop}`, color: "var(--series-1)", dots: true, points: withGaps(rows) }]}
+          series={[{ id: "y", label: cropLabel(crop), color: "var(--series-1)", dots: true, points: withGaps(rows) }]}
           tooltip={(x) => {
             const r = rows.find((row) => row.year === x);
             return {
               title: r?.agri_year ?? String(x),
               rows: [
-                { label: "Yield", value: r?.yield == null ? "–" : `${r.yield.toFixed(2)} ${unitShort}` },
-                { label: "Area", value: r?.area_ha == null ? "–" : `${integer(r.area_ha)} ha` },
+                { label: tr("Yield", "ଅମଳ"), value: r?.yield == null ? "–" : `${r.yield.toFixed(2)} ${unitShort}` },
+                { label: tr("Area", "କ୍ଷେତ୍ରଫଳ"), value: r?.area_ha == null ? "–" : `${integer(r.area_ha)} ha` },
               ],
             };
           }}
           height={240}
         />
       ) : (
-        <p className="muted small">{data.loading ? "Loading…" : "No data for this selection."}</p>
+        <p className="muted small">
+          {data.loading ? tr("Loading…", "ଲୋଡ୍ ହେଉଛି…") : tr("No data for this selection.", "ଏହି ଚୟନ ପାଇଁ ତଥ୍ୟ ନାହିଁ।")}
+        </p>
       )}
     </Figure>
   );
