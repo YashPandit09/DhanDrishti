@@ -10,10 +10,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import sqlite3
-import threading
 import time
 from collections.abc import Awaitable, Callable
+from contextlib import closing
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -69,82 +72,64 @@ class TTLCache:
 
 
 class SQLiteTTLCache:
-    """SQLite-backed TTL cache that persists across container restarts.
+    """Optional second-level cache. An ephemeral volume lasts only as long as its host."""
 
-    Used for weather responses so a container restart does not immediately
-    re-hit Open-Meteo (which rate-limits Render's shared egress IP).
-    """
+    def __init__(self, db_path: Path) -> None:
+        self.path = db_path
 
-    def __init__(self, db_path: str = "/tmp/krushimitra_weather_cache.db", default_ttl: float = 1800.0) -> None:  # noqa: S108
-        self.db_path = db_path
-        self.default_ttl = default_ttl
-        self._lock = threading.Lock()
-        self._init_db()
+    def _connect(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        return sqlite3.connect(self.path, timeout=0.5)
 
-    def _init_db(self) -> None:
-        with self._lock:
-            conn = sqlite3.connect(self.db_path)
-            try:
-                conn.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS cache (
-                        key TEXT PRIMARY KEY,
-                        value TEXT NOT NULL,
-                        expires_at REAL NOT NULL
-                    )
-                    """
-                )
-                conn.execute("CREATE INDEX IF NOT EXISTS idx_cache_expires ON cache(expires_at)")
-                conn.commit()
-            finally:
-                conn.close()
+    def get(self, key: str, max_age: float) -> tuple[dict, float] | None:
+        try:
+            if not self.path.is_file():
+                return None
+            with closing(self._connect()) as conn:
+                row = conn.execute("SELECT payload, saved FROM weather WHERE key=?", (key,)).fetchone()
+            if row and 0 <= (age := time.time() - row[1]) <= max_age:
+                value = json.loads(row[0])
+                if isinstance(value, dict) and value.get("days") and value.get("fetched_at"):
+                    return value, age
+        except (OSError, sqlite3.Error, ValueError, TypeError):
+            log.warning("Weather cache read skipped")
+        return None
 
-    def get(self, key: str) -> Any | None:
-        with self._lock:
-            conn = sqlite3.connect(self.db_path)
-            try:
-                row = conn.execute(
-                    "SELECT value FROM cache WHERE key = ? AND expires_at > ?",
-                    (key, time.time()),
-                ).fetchone()
-            finally:
-                conn.close()
-        if row is None:
-            return None
-        return json.loads(row[0])
-
-    def set(self, key: str, value: Any, ttl: float | None = None) -> None:
-        ttl = ttl or self.default_ttl
-        with self._lock:
-            conn = sqlite3.connect(self.db_path)
-            try:
-                conn.execute(
-                    "INSERT OR REPLACE INTO cache (key, value, expires_at) VALUES (?, ?, ?)",
-                    (key, json.dumps(value), time.time() + ttl),
-                )
-                conn.commit()
-            finally:
-                conn.close()
+    def set(self, key: str, value: dict) -> None:
+        try:
+            with closing(self._connect()) as conn, conn:
+                conn.execute("CREATE TABLE IF NOT EXISTS weather(key TEXT PRIMARY KEY, payload TEXT, saved REAL)")
+                conn.execute("INSERT OR REPLACE INTO weather VALUES(?,?,?)", (key, json.dumps(value), time.time()))
+        except (OSError, sqlite3.Error):
+            log.warning("Weather cache write skipped")
 
 
 class LiveServices:
-    def __init__(self, client: httpx.AsyncClient, api_key: str | None, weather_ttl: int, market_ttl: int) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        api_key: str | None,
+        weather_ttl: int,
+        market_ttl: int,
+        weather_path: Path,
+        stale_seconds: int,
+    ) -> None:
         self.client = client
         self.api_key = api_key
         self.weather_ttl = weather_ttl
         self.market_ttl = market_ttl
         self.cache = TTLCache()
-        self.weather_cache = SQLiteTTLCache(default_ttl=float(weather_ttl))
+        self.weather_cache = SQLiteTTLCache(weather_path)
+        self.stale_seconds = stale_seconds
 
     async def weather(self, lat: float, lon: float) -> dict:
         cache_key = f"weather:{round(lat, 3)}:{round(lon, 3)}"
 
-        # Check SQLite persistent cache first (survives container restarts)
-        cached = self.weather_cache.get(cache_key)
-        if cached is not None:
-            return cached
+        cached = await asyncio.to_thread(self.weather_cache.get, cache_key, self.weather_ttl + self.stale_seconds)
+        if cached and cached[1] < self.weather_ttl:
+            return cached[0]
 
-        async def fetch() -> dict:
+        async def download() -> dict:
             params = {
                 "latitude": f"{lat:.4f}",
                 "longitude": f"{lon:.4f}",
@@ -162,10 +147,14 @@ class LiveServices:
             }
             data = await self._get_json(OPEN_METEO_URL, params)
             daily = data.get("daily")
-            if not isinstance(daily, dict) or "time" not in daily:
+            if not isinstance(daily, dict) or not isinstance(daily.get("time"), list) or not daily["time"]:
                 raise UpstreamError("unexpected weather response")
             days = []
             for i, day in enumerate(daily["time"]):
+                try:
+                    date.fromisoformat(day)
+                except (TypeError, ValueError) as exc:
+                    raise UpstreamError("invalid weather date") from exc
                 days.append(
                     {
                         "date": day,
@@ -182,12 +171,21 @@ class LiveServices:
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
 
-        result = await self.cache.get_or_fetch(cache_key, self.weather_ttl, fetch)
+        async def fetch() -> dict:
+            try:
+                result = await download()
+            except UpstreamError:
+                await asyncio.sleep(0.25)
+                result = await download()
+            await asyncio.to_thread(self.weather_cache.set, cache_key, result)
+            return result
 
-        # Also persist to SQLite so it survives container restarts
-        self.weather_cache.set(cache_key, result, self.weather_ttl)
-
-        return result
+        try:
+            return await self.cache.get_or_fetch((cache_key,), self.weather_ttl, fetch)
+        except UpstreamError:
+            if cached and self.stale_seconds:
+                return {**cached[0], "stale": True}
+            raise
 
     async def market_prices(self, district_name: str, commodity_key: str) -> dict:
         if not self.api_key:
@@ -208,16 +206,24 @@ class LiveServices:
                 raise UpstreamError("unexpected market response")
             rows = [_market_row(r) for r in records if isinstance(r, dict)]
             rows = [r for r in rows if r is not None]
-            local = [r for r in rows if r["district"].lower() == district_name.lower()]
             return {
                 "commodity": commodity,
-                "district_markets": local,
-                "state_markets": rows[:25],
+                "rows": rows,
                 "source": "Agmarknet via data.gov.in (Government Open Data License - India)",
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
 
-        return await self.cache.get_or_fetch(("market", commodity_key), self.market_ttl, fetch)
+        # One statewide request per commodity. Filter after reading the shared
+        # result so switching districts never returns the previous district's prices.
+        result = await self.cache.get_or_fetch(("market", commodity_key), self.market_ttl, fetch)
+        rows = result["rows"]
+        return {
+            "commodity": result["commodity"],
+            "source": result["source"],
+            "fetched_at": result["fetched_at"],
+            "district_markets": [r for r in rows if r["district"].lower() == district_name.lower()],
+            "state_markets": rows[:25],
+        }
 
     async def _get_json(self, url: str, params: dict[str, str]) -> dict:
         try:
@@ -239,7 +245,10 @@ class LiveServices:
 
 def _pick(daily: dict, key: str, i: int):
     values = daily.get(key) or []
-    return values[i] if i < len(values) else None
+    value = values[i] if isinstance(values, list) and i < len(values) else None
+    if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+        raise UpstreamError("invalid weather measurement")
+    return value
 
 
 def _market_row(r: dict) -> dict | None:

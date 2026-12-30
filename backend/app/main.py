@@ -22,7 +22,7 @@ from .security import RateLimiter, SecurityHeadersMiddleware, client_ip
 from .services import COMMODITIES, LiveServices, UpstreamError, make_client
 from .store import DataStore
 
-log = logging.getLogger("krushimitra")
+log = logging.getLogger("dhandrishti")
 
 Slug = Annotated[str, Path(pattern=r"^[a-z]{3,20}$", description="District slug, e.g. 'cuttack'")]
 Lead = Literal["Jul", "Aug", "Sep", "Oct", "Nov"]
@@ -38,7 +38,14 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
     async def lifespan(app: FastAPI):
         client = make_client(settings.upstream_timeout_seconds, transport)
         api_key = settings.data_gov_in_api_key.get_secret_value() if settings.data_gov_in_api_key else None
-        app.state.live = LiveServices(client, api_key, settings.weather_cache_seconds, settings.market_cache_seconds)
+        app.state.live = LiveServices(
+            client,
+            api_key,
+            settings.weather_cache_seconds,
+            settings.market_cache_seconds,
+            settings.weather_cache_path,
+            settings.weather_stale_seconds,
+        )
         yield
         await client.aclose()
 
@@ -191,7 +198,9 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         return {"district": slug, "lead": lead, "rows": store.backtest.get((slug, lead), [])}
 
     @app.get("/api/districts/{slug}/error-analysis", tags=["districts"])
-    def district_error_analysis_worst(slug: Slug, lead: Lead = "Oct", limit: int = 5) -> dict:
+    def district_error_analysis_worst(
+        slug: Slug, lead: Lead = "Oct", limit: Annotated[int, Query(ge=1, le=100)] = 5
+    ) -> dict:
         district_or_404(slug)
         return {
             "district": slug,

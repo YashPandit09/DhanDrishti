@@ -66,6 +66,7 @@ def client_factory(upstream: Upstream, tmp_path) -> Callable:
     @contextmanager
     def make(**overrides) -> Iterator[TestClient]:
         overrides.setdefault("frontend_dist", tmp_path / "no-frontend")
+        overrides.setdefault("weather_cache_path", tmp_path / "weather.db")
         settings = Settings(_env_file=None, **overrides)
         app = create_app(settings, transport=httpx.MockTransport(upstream))
         with TestClient(app) as client:

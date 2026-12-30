@@ -183,7 +183,9 @@ class DataStore:
         error_pct = (error / actual * 100.0) if actual else None
 
         within_80 = (
-            target["lo80"] is not None and target["hi80"] is not None and target["lo80"] <= actual <= target["hi80"]
+            target["lo80"] <= actual <= target["hi80"]
+            if target["lo80"] is not None and target["hi80"] is not None
+            else None
         )
 
         # Weather context: Jun-Nov of the season year
@@ -237,7 +239,7 @@ class DataStore:
                     "error_t_ha": round(error, 3),
                     "error_pct": round(error / actual * 100.0, 1) if actual else None,
                     "within_80_percent": (
-                        r["lo80"] is not None and r["hi80"] is not None and r["lo80"] <= actual <= r["hi80"]
+                        r["lo80"] <= actual <= r["hi80"] if r["lo80"] is not None and r["hi80"] is not None else None
                     ),
                     "qc_flag": r["qc_flag"],
                 }
