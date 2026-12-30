@@ -37,6 +37,7 @@ jobs:
           cache-dependency-path: pipeline/requirements.txt
       - run: pip install -r pipeline/requirements.txt
       - run: python -m pipeline all --refresh-weather
+      - run: python -m pipeline.monitor --freeze
 
       - name: Summarise the new forecasts for the pull request
         run: |
@@ -52,13 +53,14 @@ jobs:
               print(f"| Kharif {s['year']} | end of {s['lead']} | {s['forecast_t_ha']:.2f} | {s['lo80']:.2f}-{s['hi80']:.2f} | {s['trend_t_ha']:.2f} |")
           print("\nPlease sanity-check the numbers (and docs/MODEL_CARD.md) before merging. Merging publishes a new container image.")
           EOF
+          cat docs/MONITORING.md >> pr-body.md
           cat pr-body.md
 
       - name: Open a pull request and run CI on it
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- data/processed docs/MODEL_CARD.md; then
+          if [ -z "$(git status --porcelain -- data/processed data/frozen docs/MODEL_CARD.md docs/MONITORING.md)" ]; then
             echo "No changes to propose."
             exit 0
           fi
@@ -67,7 +69,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add data/processed docs/MODEL_CARD.md
+          git add data/processed data/frozen docs/MODEL_CARD.md docs/MONITORING.md
           git commit -m "data: refresh forecasts (${stamp})"
           git push origin "$branch"
 

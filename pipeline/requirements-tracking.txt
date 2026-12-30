@@ -1,0 +1,4 @@
+# Optional local MLflow tracking for python -m pipeline.monitor --track
+mlflow-skinny==3.19.0
+SQLAlchemy>=2,<3
+alembic>=1.14,<2
