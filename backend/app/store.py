@@ -160,7 +160,7 @@ class DataStore:
 
         If ``year`` is given, returns analysis for that specific season.
         If ``year`` is None, returns the season with the largest absolute miss.
-        Uses backtest (out-of-sample) data so the forecast was made before harvest.
+        Reconstructs historical errors from the rolling-origin backtest.
         """
         rows = self.backtest.get((slug, lead), [])
         valid = [r for r in rows if r["actual"] is not None and r["forecast"] is not None]
@@ -194,9 +194,12 @@ class DataStore:
         ]
         weather_months.sort(key=lambda w: w["month"])
 
-        # Season rainfall anomaly vs normal
-        season_prcp = sum((w["prcp"] or 0.0) for w in weather_months)
-        season_prcp_normal = sum((w["prcp_normal"] or 0.0) for w in weather_months)
+        # Return the full harvest season for context, but compute the anomaly
+        # using only the months available at this forecast's cutoff.
+        through = self.leads.index(lead) + 7
+        observed = [w for w in weather_months if w["month"] <= through]
+        season_prcp = sum((w["prcp"] or 0.0) for w in observed)
+        season_prcp_normal = sum((w["prcp_normal"] or 0.0) for w in observed)
         prcp_anom_pct = (season_prcp / season_prcp_normal - 1.0) * 100.0 if season_prcp_normal else None
 
         # Kharif actual yield context
@@ -215,6 +218,7 @@ class DataStore:
             "within_80_percent": within_80,
             "qc_flag": target["qc_flag"],
             "season_rain_anomaly_pct": round(prcp_anom_pct, 1) if prcp_anom_pct is not None else None,
+            "rainfall_through_month": through,
             "weather_months": weather_months,
             "kharif": kharif,
         }

@@ -88,6 +88,7 @@ export default function DistrictPage() {
     : null;
   const trendDelta = forecast ? (forecast.forecast_t_ha / forecast.trend_t_ha - 1) * 100 : null;
 
+  const unavailable = tr("N/A", "ପ୍ରଯୁଜ୍ୟ ନୁହେଁ");
   const backtestTable = (
     <div className="table-wrap">
       <table>
@@ -101,6 +102,17 @@ export default function DistrictPage() {
           </tr>
         </thead>
         <tbody>
+          {[...futureForLead].reverse().map((f) => (
+            <tr key={f.year}>
+              <td>{f.year}</td>
+              <td className="num">{tr("Pending", "ଅପେକ୍ଷାରେ")}</td>
+              <td className="num">{f.forecast_t_ha.toFixed(2)}</td>
+              <td className="num">
+                {f.lo80.toFixed(2)}–{f.hi80.toFixed(2)}
+              </td>
+              <td className="num">{unavailable}</td>
+            </tr>
+          ))}
           {[...rows].reverse().map((r) => (
             <tr key={r.year}>
               <td>
@@ -115,7 +127,7 @@ export default function DistrictPage() {
               <td className="num">{r.actual?.toFixed(2) ?? "–"}</td>
               <td className="num">{r.forecast?.toFixed(2) ?? "–"}</td>
               <td className="num">
-                {r.lo80 != null && r.hi80 != null ? `${r.lo80.toFixed(2)}–${r.hi80.toFixed(2)}` : "–"}
+                {r.lo80 != null && r.hi80 != null ? `${r.lo80.toFixed(2)}–${r.hi80.toFixed(2)}` : unavailable}
               </td>
               <td className="num">{r.actual && r.forecast ? signedPct((r.forecast / r.actual - 1) * 100) : "–"}</td>
             </tr>
@@ -376,7 +388,10 @@ export default function DistrictPage() {
                       value: r?.actual != null ? tHa(r.actual) : tr("unpublished", "ଅପ୍ରକାଶିତ"),
                     },
                     { color: "var(--series-2)", label: predicted, value: tHa(fcVal) },
-                    { label: range, value: lo != null && hi != null ? `${lo.toFixed(2)}–${hi.toFixed(2)}` : "–" },
+                    {
+                      label: range,
+                      value: lo != null && hi != null ? `${lo.toFixed(2)}–${hi.toFixed(2)}` : unavailable,
+                    },
                     ...(r?.actual && r?.forecast
                       ? [{ label: miss, value: signedPct((r.forecast / r.actual - 1) * 100) }]
                       : []),

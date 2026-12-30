@@ -63,3 +63,27 @@ def test_market_request_does_not_log_query_credentials(client_factory, caplog):
     with caplog.at_level(logging.INFO), client_factory(data_gov_in_api_key=key) as client:
         assert client.get("/api/live/market-prices/puri").status_code == 200
     assert key not in caplog.text
+
+
+def test_historical_rain_anomaly_respects_forecast_cutoff(client):
+    for month, lead in enumerate(("Jul", "Aug", "Sep", "Oct", "Nov"), 7):
+        row = client.get(f"/api/districts/puri/error-analysis/2019?lead={lead}").json()
+        assert row["rainfall_through_month"] == month
+        months = [r for r in row["weather_months"] if r["month"] <= month]
+        ratio = sum(r["prcp"] for r in months) / sum(r["prcp_normal"] for r in months)
+        assert row["season_rain_anomaly_pct"] == round(100 * (ratio - 1), 1)
+
+
+def test_all_district_lead_combinations_report_coverage_consistently(client):
+    leads = client.get("/api/meta").json()["leads"]
+    for district in client.get("/api/districts").json():
+        slug = district["slug"]
+        for lead in leads:
+            rows = client.get(f"/api/backtest/{slug}?lead={lead}").json()["rows"]
+            errors = client.get(f"/api/districts/{slug}/error-analysis?lead={lead}").json()["worst_misses"]
+            for error in errors:
+                match = next(row for row in rows if row["year"] == error["year"])
+                expected = None
+                if match["lo80"] is not None and match["hi80"] is not None:
+                    expected = match["lo80"] <= match["actual"] <= match["hi80"]
+                assert error["within_80_percent"] is expected
