@@ -28,6 +28,7 @@ uncertainty and a secure, deployable application. No code from the prototype is 
 | [NOAA IBTrACS v04r01](https://www.ncei.noaa.gov/products/international-best-track-archive) | Cyclone tracks | Public domain (US Government) |
 | [geoBoundaries](https://www.geoboundaries.org) gbOpen IND ADM2 (2021) | District boundaries | ODbL 1.0 |
 | [Open-Meteo](https://open-meteo.com) | Live 7-day forecast in the app | CC BY 4.0 |
+| [MET Norway Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/documentation) | Backup forecast aggregated to 24-hour windows starting at 05:30 IST | [CC BY 4.0](https://api.met.no/doc/License) |
 | [Agmarknet via data.gov.in](https://data.gov.in) (optional) | Live mandi prices | Government Open Data License - India |
 
 \* "These data were obtained from the NASA Langley Research Center (LaRC) POWER Project funded through the NASA

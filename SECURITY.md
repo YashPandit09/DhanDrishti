@@ -14,7 +14,7 @@ Only the latest `main` branch (and the `latest` container image) is supported.
   generated offline by the pipeline.
 - **No secrets in the repository.** The only optional secret (`DATA_GOV_IN_API_KEY`) is read from the environment
   on the server and is never sent to the browser. CI scans the full git history with gitleaks.
-- **Bounded, allow-listed outbound calls.** The two live proxies (Open-Meteo weather, data.gov.in prices) only
+- **Bounded, allow-listed outbound calls.** The live proxies (Open-Meteo and MET Norway weather, data.gov.in prices) only
   accept a known district slug and a known commodity key, call fixed HTTPS hosts with timeouts, do not follow
   redirects and cache responses - so traffic to the app cannot be amplified into traffic to third parties.
 - **Rate limiting** on the live endpoints (per client IP, configurable).

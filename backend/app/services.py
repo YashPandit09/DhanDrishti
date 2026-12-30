@@ -1,6 +1,6 @@
-"""Live data proxies: Open-Meteo weather forecast and data.gov.in (Agmarknet) mandi prices.
+"""Live proxies for Open-Meteo, MET Norway and data.gov.in (Agmarknet) mandi prices.
 
-Both are reached only with allow-listed parameters (a known district centroid, a known
+All are reached only with allow-listed parameters (a known district centroid, a known
 commodity), and responses are cached, so the number of upstream calls is bounded no matter how
 much traffic the app receives. API keys never leave the server.
 """
@@ -15,7 +15,7 @@ import sqlite3
 import time
 from collections.abc import Awaitable, Callable
 from contextlib import closing
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,8 @@ import httpx
 log = logging.getLogger(__name__)
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+MET_NORWAY_URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
+MET_NORWAY_TTL = 3 * 3600  # Minimum recommended refetch interval outside the Nordic region.
 AGMARKNET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
 USER_AGENT = "DhanDrishti/1.0 (+https://github.com/YashPandit09/DhanDrishti)"
 
@@ -47,6 +49,10 @@ class UpstreamError(Exception):
     """An upstream service failed or returned something unusable."""
 
 
+class RequestRejected(UpstreamError):
+    """An upstream 4xx should not be retried immediately."""
+
+
 class TTLCache:
     """Async-safe TTL cache with one in-flight fetch per key (no thundering herd)."""
 
@@ -55,7 +61,9 @@ class TTLCache:
         self._locks: dict[tuple, asyncio.Lock] = {}
         self.max_entries = max_entries
 
-    async def get_or_fetch(self, key: tuple, ttl: float, fetch: Callable[[], Awaitable[Any]]) -> Any:
+    async def get_or_fetch(
+        self, key: tuple, ttl: float | Callable[[Any], float], fetch: Callable[[], Awaitable[Any]]
+    ) -> Any:
         hit = self._data.get(key)
         if hit and hit[0] > time.monotonic():
             return hit[1]
@@ -67,7 +75,7 @@ class TTLCache:
             value = await fetch()
             if len(self._data) >= self.max_entries:
                 self._data.clear()
-            self._data[key] = (time.monotonic() + ttl, value)
+            self._data[key] = (time.monotonic() + (ttl(value) if callable(ttl) else ttl), value)
             return value
 
 
@@ -125,8 +133,12 @@ class LiveServices:
     async def weather(self, lat: float, lon: float) -> dict:
         cache_key = f"weather:{round(lat, 3)}:{round(lon, 3)}"
 
-        cached = await asyncio.to_thread(self.weather_cache.get, cache_key, self.weather_ttl + self.stale_seconds)
-        if cached and cached[1] < self.weather_ttl:
+        def ttl(value: dict) -> int:
+            return max(self.weather_ttl, MET_NORWAY_TTL) if value.get("provider") == "met-no" else self.weather_ttl
+
+        max_age = max(self.weather_ttl, MET_NORWAY_TTL) + self.stale_seconds
+        cached = await asyncio.to_thread(self.weather_cache.get, cache_key, max_age)
+        if cached and cached[1] < ttl(cached[0]):
             return cached[0]
 
         async def download() -> dict:
@@ -167,23 +179,36 @@ class LiveServices:
                 )
             return {
                 "days": days,
+                "provider": "open-meteo",
                 "source": "Open-Meteo.com (CC BY 4.0)",
                 "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
 
         async def fetch() -> dict:
             try:
-                result = await download()
-            except UpstreamError:
-                await asyncio.sleep(0.25)
-                result = await download()
+                async with asyncio.timeout(5):
+                    try:
+                        result = await download()
+                    except RequestRejected:
+                        raise
+                    except UpstreamError:
+                        await asyncio.sleep(0.25)
+                        result = await download()
+            except (UpstreamError, TimeoutError):
+                data = await self._get_json(MET_NORWAY_URL, {"lat": f"{lat:.4f}", "lon": f"{lon:.4f}"})
+                result = {
+                    "days": _met_days(data),
+                    "provider": "met-no",
+                    "source": "MET Norway (CC BY 4.0), aggregated from 05:30 IST",
+                    "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                }
             await asyncio.to_thread(self.weather_cache.set, cache_key, result)
             return result
 
         try:
-            return await self.cache.get_or_fetch((cache_key,), self.weather_ttl, fetch)
+            return await self.cache.get_or_fetch((cache_key,), ttl, fetch)
         except UpstreamError:
-            if cached and self.stale_seconds:
+            if cached and self.stale_seconds and cached[1] <= ttl(cached[0]) + self.stale_seconds:
                 return {**cached[0], "stale": True}
             raise
 
@@ -233,6 +258,8 @@ class LiveServices:
             raise UpstreamError("upstream unavailable") from exc
         if resp.status_code != 200:
             log.warning("upstream %s returned HTTP %s", url.split("/")[2], resp.status_code)
+            if 400 <= resp.status_code < 500:
+                raise RequestRejected("upstream request rejected")
             raise UpstreamError("upstream error")
         try:
             data = resp.json()
@@ -241,6 +268,42 @@ class LiveServices:
         if not isinstance(data, dict):
             raise UpstreamError("invalid upstream payload")
         return data
+
+
+def _met_days(data: dict) -> list[dict]:
+    """Aggregate four non-overlapping 6h periods per UTC day (05:30 to 05:30 IST)."""
+    try:
+        periods = {}
+        for point in data["properties"]["timeseries"]:
+            stamp = datetime.fromisoformat(point["time"])
+            if stamp.tzinfo != UTC or stamp.minute or stamp.second or stamp.hour % 6:
+                continue
+            if "next_6_hours" in point["data"]:
+                periods[stamp] = point["data"]["next_6_hours"]["details"]
+        start = min(t for t in periods if t.hour == 0)
+        days = []
+        for i in range(7):
+            day = start + timedelta(days=i)
+            slots = [periods[day + timedelta(hours=h)] for h in (0, 6, 12, 18)]
+            for slot in slots:
+                for key in ("precipitation_amount", "air_temperature_min", "air_temperature_max"):
+                    if type(slot[key]) not in (int, float) or not math.isfinite(slot[key]):
+                        raise ValueError
+                if slot["precipitation_amount"] < 0 or slot["air_temperature_min"] > slot["air_temperature_max"]:
+                    raise ValueError
+            days.append(
+                {
+                    "date": day.date().isoformat(),
+                    "rain_mm": round(sum(s["precipitation_amount"] for s in slots), 2),
+                    "tmax_c": max(s["air_temperature_max"] for s in slots),
+                    "tmin_c": min(s["air_temperature_min"] for s in slots),
+                    "rain_probability_pct": None,
+                    "wind_max_kmh": None,
+                }
+            )
+        return days
+    except (KeyError, ValueError, TypeError, OverflowError) as exc:
+        raise UpstreamError("incomplete MET Norway forecast") from exc
 
 
 def _pick(daily: dict, key: str, i: int):

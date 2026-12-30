@@ -55,7 +55,17 @@ export function LiveWeather({ slug }: { slug: string }) {
             ))}
           </div>
           <p className="muted small" style={{ marginBottom: 0 }}>
-            {tr("Weather data by", "ପାଣିପାଗ ତଥ୍ୟ")} <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
+            {tr("Weather data by", "ପାଣିପାଗ ତଥ୍ୟ")}{" "}
+            {live.data.provider === "met-no" ? (
+              <a href="https://api.met.no/weatherapi/locationforecast/2.0/documentation">MET Norway</a>
+            ) : (
+              <a href="https://open-meteo.com/">Open-Meteo.com</a>
+            )}{" "}
+            (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+            {live.data.provider === "met-no" && tr(
+              " Each day combines four 6-hour forecasts starting at 05:30 IST.",
+              " ପ୍ରତି ଦିନର ତଥ୍ୟ ସକାଳ 05:30 IST ରୁ ଆରମ୍ଭ ହେଉଥିବା ଚାରୋଟି 6 ଘଣ୍ଟିଆ ପୂର୍ବାନୁମାନରୁ ଗଣନା କରାଯାଇଛି।",
+            )}
           </p>
         </>
       )}

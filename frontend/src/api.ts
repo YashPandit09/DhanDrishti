@@ -77,7 +77,7 @@ export const api = {
     }>(`/api/districts/${encodeURIComponent(slug)}/error-analysis?${q({ lead, limit })}`, signal),
   modelCard: (signal?: AbortSignal) => get<ModelCard>("/api/model-card", signal),
   liveWeather: (slug: string, signal?: AbortSignal) =>
-    get<{ stale?: boolean; days: LiveDay[]; source: string; fetched_at: string }>(
+    get<{ stale?: boolean; provider?: "open-meteo" | "met-no"; days: LiveDay[]; source: string; fetched_at: string }>(
       `/api/live/weather/${encodeURIComponent(slug)}`,
       signal,
     ),

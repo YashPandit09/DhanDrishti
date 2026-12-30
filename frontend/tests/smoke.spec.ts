@@ -48,7 +48,7 @@ test("missing intervals, crop selector, and weather fallback retain their meanin
   await page.route("**/api/live/weather/*", (route) => {
     if (++tries === 1) return route.fulfill({ status: 502, json: {} });
     return route.fulfill({
-      json: { stale: true, fetched_at: "2026-12-05T10:00:00Z", days: [{ date: "2026-12-05", rain_mm: 5 }] },
+      json: { provider: "met-no", stale: true, fetched_at: "2026-12-05T10:00:00Z", days: [{ date: "2026-12-05", rain_mm: 5 }] },
     });
   });
   await page.route("**/error-analysis?*", (route) =>
@@ -60,6 +60,8 @@ test("missing intervals, crop selector, and weather fallback retain their meanin
   await expect(page.locator('[aria-labelledby="err-h"] tbody td:last-child')).toHaveText(["N/A", "No", "Yes"]);
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText(/Showing saved weather/)).toContainText("IST");
+  await expect(page.getByRole("link", { name: "MET Norway" })).toBeVisible();
+  await expect(page.getByText(/05:30 IST/)).toBeVisible();
   await expect(page.getByText("5.0 mm")).toBeVisible();
   const crop = page.getByRole("figure", { name: "Official crop yields" });
   await crop.getByRole("combobox", { name: "Crop", exact: true }).selectOption("Maize");

@@ -52,8 +52,9 @@ currently stop at 2024.
   or their average separately for each cutoff. Prediction ranges use earlier relative errors. Driver charts
   combine linear contributions and TreeSHAP for weather-aware estimates.
 - **Dashboard** pairs a keyboard-accessible SVG map with searchable district lists, charts, table views,
-  English and Odia text, and light and dark themes. Live weather retries once and labels a bounded cached
-  fallback with its original timestamp. Mandi prices are optional.
+  English and Odia text, and light and dark themes. Live weather uses Open-Meteo, then MET Norway if the
+  primary service fails. If both fail, a recent cached forecast is labelled with its original timestamp.
+  Mandi prices are optional.
 - **Additional context** includes quality-filtered MODIS NDVI/EVI samples, irrigated paddy area and an Odisha
   reservoir snapshot. These short records are displayed separately from the model.
   [Sources and limitations](data/README.md)
@@ -163,7 +164,7 @@ flowchart LR
   A & B & C & D --> P[pipeline/<br/>harmonise, features,<br/>rolling backtests,<br/>conformal intervals]
   P --> F[(data/processed<br/>CSV + JSON)]
   F --> API[FastAPI<br/>read-only API]
-  OM[Open-Meteo] -. cached proxy .-> API
+  OM[Open-Meteo or MET Norway] -. cached proxy .-> API
   AG[data.gov.in mandi prices] -. optional cached proxy .-> API
   API --> UI[React app<br/>map, charts, tables]
 ```
@@ -188,7 +189,12 @@ Interactive documentation is served at `/api/docs`. Main endpoints:
 | `GET /api/backtest/{district}?lead=Oct` | Past out-of-sample forecasts vs official yields |
 | `GET /api/districts/{district}/yields?crop=Rice&season=Winter` | Official statistics for any crop |
 | `GET /api/model-card` | Evaluation results and protocol |
-| `GET /api/live/weather/{district}` | 7-day forecast (Open-Meteo, cached) |
+| `GET /api/live/weather/{district}` | Seven days of weather with provider, fetch time and stale flag when applicable |
+
+Open-Meteo supplies local calendar days. The [MET Norway fallback](https://api.met.no/weatherapi/locationforecast/2.0/documentation)
+combines four six-hour periods from 05:30 IST for each complete day. It leaves rain probability and maximum wind
+unavailable and caches results for at least three hours on the instance. The weather panel is separate from the
+seasonal rice yield model.
 
 ## Security
 
