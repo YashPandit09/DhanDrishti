@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from "react-router";
 import { api } from "../api";
+import { FieldContext } from "../components/FieldContext";
 import { CropExplorer } from "../components/CropExplorer";
 import { DriverBars } from "../components/DriverBars";
 import { Figure, LegendLine, LegendRect } from "../components/Figure";
@@ -458,6 +459,8 @@ export default function DistrictPage() {
           </Figure>
           <LiveWeather slug={slug} />
         </div>
+
+        {forecast && <FieldContext slug={slug} cutoff={forecast.issued_after} />}
 
         {meta.data.features.market_prices && (
           <MarketPrices slug={slug} districtName={districtName(d)} commodities={meta.data.commodities} />

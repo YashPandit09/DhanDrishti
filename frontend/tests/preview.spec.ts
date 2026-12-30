@@ -34,7 +34,7 @@ test("capture the README walkthrough", async ({ page }) => {
   await expect(page.locator(".chart svg").first()).toBeVisible();
   await page.mouse.move(0, 0);
   await capture("district", 3200);
-  await page.locator(".district-detail").evaluate((el) => window.scrollTo(0,el.getBoundingClientRect().top-285));
+  await page.locator(".district-detail").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top - 285));
   await capture(undefined, 2400);
   await page.getByRole("navigation").getByRole("link", { name: "How it works" }).click();
   await expect(page.locator(".results tbody tr")).toHaveCount(5);

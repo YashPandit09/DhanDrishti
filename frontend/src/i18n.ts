@@ -57,6 +57,12 @@ export const matches = (d: { name: string; slug: string; aliases: string[] }, qu
     s?.normalize().toLowerCase().includes(query.normalize().trim().toLowerCase()),
   );
 const months: Record<string, string> = {
+  Jan: "ଜାନୁଆରୀ",
+  Feb: "ଫେବୃଆରୀ",
+  Mar: "ମାର୍ଚ୍ଚ",
+  Apr: "ଏପ୍ରିଲ",
+  May: "ମେ",
+  Dec: "ଡିସେମ୍ବର",
   Jun: "ଜୁନ",
   Jul: "ଜୁଲାଇ",
   Aug: "ଅଗଷ୍ଟ",

@@ -1,0 +1,1322 @@
+{
+  "angul": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "balangir": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 35,
+      "ndvi": 0.8579,
+      "evi": 0.5728
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "balasore": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "bargarh": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "bhadrak": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 6,
+      "ndvi": 0.8219,
+      "evi": 0.5795
+    }
+  ],
+  "boudh": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.8646,
+      "evi": 0.5545
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 13,
+      "ndvi": 0.7865,
+      "evi": 0.4506
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "cuttack": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 35,
+      "ndvi": 0.6865,
+      "evi": 0.4775
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 69,
+      "ndvi": 0.6956,
+      "evi": 0.4157
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 81,
+      "ndvi": 0.6585,
+      "evi": 0.3796
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 66,
+      "ndvi": 0.6477,
+      "evi": 0.4483
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 67,
+      "ndvi": 0.583,
+      "evi": 0.3086
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 63,
+      "ndvi": 0.5533,
+      "evi": 0.3078
+    }
+  ],
+  "deogarh": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "dhenkanal": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "gajapati": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.843,
+      "evi": 0.4745
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.7758,
+      "evi": 0.5191
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 81,
+      "ndvi": 0.7099,
+      "evi": 0.4377
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.8162,
+      "evi": 0.449
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 60,
+      "ndvi": 0.7877,
+      "evi": 0.4374
+    }
+  ],
+  "ganjam": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 32,
+      "ndvi": 0.8706,
+      "evi": 0.5365
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "jagatsinghpur": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 81,
+      "ndvi": 0.8473,
+      "evi": 0.5991
+    }
+  ],
+  "jajpur": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.6875,
+      "evi": 0.4097
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 54,
+      "ndvi": 0.579,
+      "evi": 0.3005
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 75,
+      "ndvi": 0.5374,
+      "evi": 0.2836
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 68,
+      "ndvi": 0.6275,
+      "evi": 0.3866
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 49,
+      "ndvi": 0.5372,
+      "evi": 0.2897
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 60,
+      "ndvi": 0.5444,
+      "evi": 0.2996
+    }
+  ],
+  "jharsuguda": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.6704,
+      "evi": 0.3619
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.519,
+      "evi": 0.2279
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 81,
+      "ndvi": 0.559,
+      "evi": 0.2389
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 81,
+      "ndvi": 0.6268,
+      "evi": 0.2959
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.6605,
+      "evi": 0.3082
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 81,
+      "ndvi": 0.6312,
+      "evi": 0.3035
+    }
+  ],
+  "kalahandi": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.8405,
+      "evi": 0.5434
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.8251,
+      "evi": 0.6249
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 33,
+      "ndvi": 0.7963,
+      "evi": 0.5035
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "kandhamal": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.85,
+      "evi": 0.4983
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 16,
+      "ndvi": 0.8684,
+      "evi": 0.3811
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "kendrapara": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 12,
+      "ndvi": 0.7507,
+      "evi": 0.5539
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 10,
+      "ndvi": 0.8708,
+      "evi": 0.6112
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "keonjhar": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.7666,
+      "evi": 0.5162
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "khordha": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 4,
+      "ndvi": 0.804,
+      "evi": 0.4944
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 2,
+      "ndvi": 0.7235,
+      "evi": 0.4773
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 36,
+      "ndvi": 0.8213,
+      "evi": 0.5639
+    }
+  ],
+  "koraput": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.724,
+      "evi": 0.5085
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 81,
+      "ndvi": 0.6709,
+      "evi": 0.3708
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 25,
+      "ndvi": 0.7266,
+      "evi": 0.4295
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 43,
+      "ndvi": 0.7316,
+      "evi": 0.4334
+    }
+  ],
+  "malkangiri": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.7929,
+      "evi": 0.4457
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.7384,
+      "evi": 0.5608
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 79,
+      "ndvi": 0.6312,
+      "evi": 0.3461
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.7791,
+      "evi": 0.4386
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "mayurbhanj": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 73,
+      "ndvi": 0.8128,
+      "evi": 0.4786
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 67,
+      "ndvi": 0.7895,
+      "evi": 0.412
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 42,
+      "ndvi": 0.7146,
+      "evi": 0.3637
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "nabarangpur": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 81,
+      "ndvi": 0.7502,
+      "evi": 0.4383
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 49,
+      "ndvi": 0.6365,
+      "evi": 0.4694
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.6965,
+      "evi": 0.4095
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "nayagarh": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 16,
+      "ndvi": 0.7185,
+      "evi": 0.4581
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "nuapada": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "puri": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 20,
+      "ndvi": 0.4881,
+      "evi": 0.2333
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.696,
+      "evi": 0.3439
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 81,
+      "ndvi": 0.6138,
+      "evi": 0.2686
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 81,
+      "ndvi": 0.636,
+      "evi": 0.3048
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.5488,
+      "evi": 0.2688
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 10,
+      "ndvi": 0.4734,
+      "evi": 0.2526
+    }
+  ],
+  "rayagada": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 27,
+      "ndvi": 0.8292,
+      "evi": 0.5024
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "sambalpur": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ],
+  "subarnapur": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 54,
+      "ndvi": 0.6714,
+      "evi": 0.442
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 81,
+      "ndvi": 0.3037,
+      "evi": 0.1172
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 76,
+      "ndvi": 0.5053,
+      "evi": 0.2079
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 65,
+      "ndvi": 0.4313,
+      "evi": 0.2423
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 81,
+      "ndvi": 0.3914,
+      "evi": 0.1786
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 35,
+      "ndvi": 0.7119,
+      "evi": 0.4592
+    }
+  ],
+  "sundargarh": [
+    {
+      "end": "2025-10-15",
+      "processed": "2025-10-17",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-10-31",
+      "processed": "2025-11-02",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2025-11-16",
+      "processed": "2025-11-18",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-15",
+      "processed": "2026-10-16",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-10-31",
+      "processed": "2026-11-03",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    },
+    {
+      "end": "2026-11-16",
+      "processed": "2026-11-19",
+      "pixels": 0,
+      "ndvi": null,
+      "evi": null
+    }
+  ]
+}

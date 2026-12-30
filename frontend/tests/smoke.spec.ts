@@ -120,3 +120,23 @@ for (const lang of ["en", "or"]) {
     }
   });
 }
+
+test("forecast, rain and satellite dates follow the selected cutoff", async ({ page }) => {
+  await page.goto("/district/cuttack?season=2026&lead=Nov");
+  const satellite = page.getByRole("region", { name: /Satellite vegetation/ });
+  await expect(satellite).toBeVisible();
+  const year = await page.getByRole("combobox", { name: "Season", exact: true }).first().inputValue();
+  if (year === "2026" && (await page.getByRole("button", { name: "Nov", exact: true }).isEnabled())) {
+    await expect(satellite.locator("tbody tr")).toHaveCount(3);
+    await expect(satellite).toContainText("63/81");
+    await page.getByRole("button", { name: "Oct", exact: true }).click();
+    await expect(satellite.locator("tbody tr")).toHaveCount(1);
+    await page.getByText(/Odisha reservoir storage/).click();
+    await expect(page.getByText("Hirakud")).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Jul", exact: true }).click();
+  await expect(satellite).toContainText("No late-season sample");
+  const rain = page.getByRole("figure", { name: /Rainfall through Jul/ });
+  await rain.getByRole("button", { name: "Show table" }).click();
+  await expect(rain.locator("tbody tr")).toHaveCount(2);
+});

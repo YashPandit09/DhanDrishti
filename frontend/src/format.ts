@@ -1,4 +1,4 @@
-import { month, tr } from "./i18n";
+import { month, tr, odia } from "./i18n";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEAD_NAMES: Record<string, string> = {
   Jul: "end of July",
@@ -73,11 +73,14 @@ export function driverValue(value: number, unit: string): string {
 export function dateLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(tr("en-IN", "or-IN"), { day: "numeric", month: "short", year: "numeric" });
+  if (odia()) return [d.getDate(), monthName(d.getMonth() + 1), d.getFullYear()].join(" ");
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function weekday(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
+  if (odia() && !Number.isNaN(d.getTime()))
+    return ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"][d.getDay()] + " " + d.getDate();
   return Number.isNaN(d.getTime())
     ? iso
     : d.toLocaleDateString(tr("en-IN", "or-IN"), { weekday: "short", day: "numeric" });
