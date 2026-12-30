@@ -36,3 +36,10 @@ Thumbs.db
 
 # Local legacy copy of the SIH prototype (kept outside version control)
 /Yield-Ai/
+
+# Private notes, optional experiment tracking and browser-test output
+/.private/
+/mlruns/
+/mlflow.db*
+/frontend/test-results/
+/frontend/playwright-report/

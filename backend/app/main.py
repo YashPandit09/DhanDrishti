@@ -31,6 +31,9 @@ Lead = Literal["Jul", "Aug", "Sep", "Oct", "Nov"]
 def create_app(settings: Settings | None = None, store: DataStore | None = None, transport=None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # HTTPX info logs include the query string, which can contain the mandi API key.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     store = store or DataStore.load(settings.data_dir)
     limiter = RateLimiter(settings.live_rate_limit_per_minute)
 

@@ -54,3 +54,12 @@ def test_malformed_weather_retries_before_caching(client, upstream, monkeypatch)
     for _ in range(2):
         assert client.get("/api/live/weather/puri").json()["days"][0]["rain_mm"] == 1.2
     assert len(calls) == 2
+
+
+def test_market_request_does_not_log_query_credentials(client_factory, caplog):
+    import logging
+
+    key = "local-audit-placeholder"
+    with caplog.at_level(logging.INFO), client_factory(data_gov_in_api_key=key) as client:
+        assert client.get("/api/live/market-prices/puri").status_code == 200
+    assert key not in caplog.text

@@ -19,3 +19,8 @@ Yield-Ai
 *.log
 .vscode
 .idea
+.private
+frontend/test-results
+frontend/playwright-report
+mlruns
+mlflow.db*

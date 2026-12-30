@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please **do not open a public issue**. Report privately through GitHub's
-[private vulnerability reporting](https://github.com/YashPandit09/KrushiMitraAi/security/advisories/new)
+[private vulnerability reporting](https://github.com/YashPandit09/DhanDrishti/security/advisories/new)
 (Security tab -> "Report a vulnerability"). You should get an acknowledgement within a few days.
 
 Only the latest `main` branch (and the `latest` container image) is supported.
@@ -40,3 +40,11 @@ Only the latest `main` branch (and the `latest` container image) is supported.
   deploying to observe the real header, then set N accordingly.
 - The rate limiter is in memory and per instance; for multiple replicas, put a limit at the proxy as well.
 - Leave `CORS_ORIGINS` empty unless another site genuinely needs to call the API.
+
+## Training dependency advisory
+
+[OSV CVE-2026-92786](https://osv.dev/vulnerability/CVE-2026-92786) affects the LightGBM 4.7.0 text model loader.
+The offline pipeline trains its own estimators in memory from tabular data. It has no path for importing a model
+file or accepting a user-supplied estimator. The serving image contains neither LightGBM nor trained model files.
+Keep the training step isolated from untrusted models. The full dependency audit reports this finding until a
+patched release is available. Upgrade the training pin and rerun the backtests when one is released.
