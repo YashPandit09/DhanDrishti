@@ -40,3 +40,12 @@ References:
 - Knapp, K. R. et al. (2010). *The International Best Track Archive for Climate Stewardship (IBTrACS).* BAMS 91, 363-376.
 - Runfola, D. et al. (2020). *geoBoundaries: A global database of political administrative boundaries.* PLoS ONE 15(4).
 - Zippenfenig, P. (2023). *Open-Meteo.com Weather API.* Zenodo. doi:10.5281/zenodo.7970649
+
+## Supplementary observations and typography
+
+District views also use NASA MODIS/Terra vegetation indices (K. Didan, MOD13Q1.061 via ORNL DAAC)
+and reports from the Odisha departments of Agriculture and Water Resources.
+[The data notes](data/README.md#supplementary-observations) link to each source and describe the sampling.
+
+Source Sans 3, Source Serif 4 and Noto Sans Oriya are served locally via Fontsource.
+[Font copyright and SIL Open Font License notices](frontend/public/font-licenses.txt)
