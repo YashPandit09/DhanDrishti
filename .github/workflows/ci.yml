@@ -49,6 +49,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r ../backend/requirements.txt
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: frontend/test-results
+          if-no-files-found: ignore
 
   docker:
     name: Docker - build & smoke test
@@ -56,16 +68,16 @@ jobs:
     needs: [python, frontend]
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t krushimitra-ai:ci .
+      - run: docker build -t dhandrishti:ci .
       - name: Smoke test the container
         run: |
-          docker run -d --name app -p 8000:8000 krushimitra-ai:ci
+          docker run -d --name app -p 8000:8000 dhandrishti:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/health && break; sleep 2; done
           curl -fsS http://127.0.0.1:8000/ | grep -q "DhanDrishti"
           curl -fsS http://127.0.0.1:8000/district/cuttack | grep -q "DhanDrishti"
           curl -fsS http://127.0.0.1:8000/api/districts | python3 -c "import sys, json; assert len(json.load(sys.stdin)) == 30"
           curl -fsS -D - -o /dev/null http://127.0.0.1:8000/ | grep -qi "content-security-policy"
-          test "$(docker inspect --format '{{.Config.User}}' krushimitra-ai:ci)" = "app"
+          test "$(docker inspect --format '{{.Config.User}}' dhandrishti:ci)" = "app"
       - if: always()
         run: docker logs app || true
 
