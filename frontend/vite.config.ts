@@ -13,6 +13,8 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
+    // Keep even small font subsets on this origin under the API's font-src 'self' policy.
+    assetsInlineLimit: 0,
     chunkSizeWarningLimit: 600,
   },
   test: {

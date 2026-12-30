@@ -1,6 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      throw new Error("Browser policy blocked " + event.effectiveDirective);
+    });
+  });
   // Keep optional external services out of the deterministic smoke suite.
   await page.route("**/api/live/**", (route) => route.fulfill({ status: 502, json: { detail: "Unavailable" } }));
   page.on("pageerror", (error) => {
