@@ -44,7 +44,11 @@ Only the latest `main` branch (and the `latest` container image) is supported.
 ## Training dependency advisory
 
 [OSV CVE-2026-92786](https://osv.dev/vulnerability/CVE-2026-92786) affects the LightGBM 4.7.0 text model loader.
-The offline pipeline trains its own estimators in memory from tabular data. It has no path for importing a model
-file or accepting a user-supplied estimator. The serving image contains neither LightGBM nor trained model files.
-Keep the training step isolated from untrusted models. The full dependency audit reports this finding until a
-patched release is available. Upgrade the training pin and rerun the backtests when one is released.
+The offline pipeline trains a native booster from tabular data and keeps it in memory. The default wrapper would
+reload even a freshly trained model from text. A regression test blocks both native text loaders throughout
+training, prediction and SHAP explanations. CI also verifies that the serving image excludes LightGBM.
+
+The runtime audit has no exceptions. For offline training only, CI reports this exact advisory on 4.7.0 as a
+warning while pip-audit lists no fixed version. A listed fix, a different affected pin, another finding or an
+incomplete audit fails the check. Upgrade the pin, remove this exception and rerun the backtests when a fix ships.
+Keep model imports out of the pipeline.
