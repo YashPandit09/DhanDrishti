@@ -7,12 +7,15 @@ and, in production, the built React frontend from the same origin.
 from __future__ import annotations
 
 import logging
+import os
+import re
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.openapi.docs import get_redoc_html
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -22,7 +25,7 @@ from .security import RateLimiter, SecurityHeadersMiddleware, client_ip
 from .services import COMMODITIES, LiveServices, UpstreamError, make_client
 from .store import DataStore
 
-log = logging.getLogger("krushimitra")
+log = logging.getLogger("dhandrishti")
 
 Slug = Annotated[str, Path(pattern=r"^[a-z]{3,20}$", description="District slug, e.g. 'cuttack'")]
 Lead = Literal["Jul", "Aug", "Sep", "Oct", "Nov"]
@@ -31,6 +34,9 @@ Lead = Literal["Jul", "Aug", "Sep", "Oct", "Nov"]
 def create_app(settings: Settings | None = None, store: DataStore | None = None, transport=None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # HTTPX info logs include the query string, which can contain the mandi API key.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     store = store or DataStore.load(settings.data_dir)
     limiter = RateLimiter(settings.live_rate_limit_per_minute)
 
@@ -38,7 +44,14 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
     async def lifespan(app: FastAPI):
         client = make_client(settings.upstream_timeout_seconds, transport)
         api_key = settings.data_gov_in_api_key.get_secret_value() if settings.data_gov_in_api_key else None
-        app.state.live = LiveServices(client, api_key, settings.weather_cache_seconds, settings.market_cache_seconds)
+        app.state.live = LiveServices(
+            client,
+            api_key,
+            settings.weather_cache_seconds,
+            settings.market_cache_seconds,
+            settings.weather_cache_path,
+            settings.weather_stale_seconds,
+        )
         yield
         await client.aclose()
 
@@ -47,7 +60,7 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         version=__version__,
         description="Kharif rice yield forecasts for Odisha's 30 districts, with honest uncertainty.",
         docs_url="/api/docs",
-        redoc_url="/api/redoc",
+        redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
@@ -75,9 +88,22 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         return district
 
     # ------------------------------------------------------------------ metadata
+    @app.get("/api/redoc", include_in_schema=False)
+    def redoc():
+        return get_redoc_html(
+            openapi_url="/api/openapi.json",
+            title="DhanDrishti - ReDoc",
+            with_google_fonts=False,
+            redoc_favicon_url="/favicon.svg",
+        )
+
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
-        return {"status": "ok", "version": __version__, "data_generated_at": store.forecasts["generated_at"]}
+        result = {"status": "ok", "version": __version__, "data_generated_at": store.forecasts["generated_at"]}
+        commit = os.getenv("RENDER_GIT_COMMIT", "")
+        if re.fullmatch(r"[0-9a-f]{40}", commit):
+            result["commit"] = commit
+        return result
 
     @app.get("/api/meta", tags=["meta"])
     def meta() -> dict:
@@ -191,7 +217,9 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         return {"district": slug, "lead": lead, "rows": store.backtest.get((slug, lead), [])}
 
     @app.get("/api/districts/{slug}/error-analysis", tags=["districts"])
-    def district_error_analysis_worst(slug: Slug, lead: Lead = "Oct", limit: int = 5) -> dict:
+    def district_error_analysis_worst(
+        slug: Slug, lead: Lead = "Oct", limit: Annotated[int, Query(ge=1, le=100)] = 5
+    ) -> dict:
         district_or_404(slug)
         return {
             "district": slug,

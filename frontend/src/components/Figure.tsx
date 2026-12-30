@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useId, useState, type ReactNode } from "react";
 
 interface FigureProps {
@@ -25,13 +26,17 @@ export function Figure({ title, subtitle, children, table, actions, footnote, bu
           {actions}
           {table && (
             <button type="button" className="btn-link" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
-              {showTable ? "Show chart" : "Show table"}
+              {showTable ? tr("Show chart", "ଚିତ୍ର") : tr("Show table", "ସାରଣୀ")}
             </button>
           )}
         </div>
       </div>
       <div className={busy ? "loading-fade" : undefined}>{showTable && table ? table : children}</div>
-      {footnote && <figcaption className="muted small" style={{ marginTop: 8 }}>{footnote}</figcaption>}
+      {footnote && (
+        <figcaption className="muted small" style={{ marginTop: 8 }}>
+          {footnote}
+        </figcaption>
+      )}
     </figure>
   );
 }

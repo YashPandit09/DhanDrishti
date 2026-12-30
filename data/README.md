@@ -9,7 +9,7 @@
 | `districts.geojson` | Simplified district boundaries for the map | geoBoundaries gbOpen IND ADM2 2021 (ODbL 1.0) |
 | `yields_odisha.csv` | Area, production and yield for every crop and season, 1997-98 onwards | DES + UPAg via India Data Portal (ODC-By) |
 | `kharif_rice.csv` | The forecast target: Kharif (autumn + winter) rice per district-season, with quality labels | DES + UPAg (ODC-By) |
-| `weather_monthly.csv` | Monthly rainfall and temperature per district with 1991-2020 normals | NASA POWER |
+| `weather_monthly.csv` | Monthly rainfall and temperature per district with averages of complete months from up to 30 prior years (blank without history) | NASA POWER |
 | `backtest.csv` | Out-of-sample forecasts of the deployed system for every past season and issue date | derived |
 | `forecasts.json` | Current-season forecasts, intervals and drivers, plus state-wide figures | derived |
 | `evaluation.json` | Every candidate's scores, baselines, coverage and the protocol | derived |
@@ -28,3 +28,24 @@ Notes on the statistics:
   wherever it exists.
 - No value is removed. District-seasons that look unusual compared with their own history and their five nearest
   districts are labelled in `qc_flag` (`unusually_low` / `unusually_high`).
+
+## Supplementary observations
+
+The district page shows the following observations separately from the yield model. They do not span the
+historical evaluation period and are excluded from training, selection and calibration.
+
+- [NASA MODIS/Terra MOD13Q1.061](https://doi.org/10.5067/MODIS/MOD13Q1.061), K. Didan (2021), via the
+  [ORNL DAAC subset API](https://modis.ornl.gov/rst/ui/). Run `python -m pipeline.vegetation` after building
+  the district file to reproduce `frontend/src/vegetation.json`. Each district has a 9 × 9 grid near its
+  centroid, three 16-day composites per season starting on days 273, 289 and 305 in 2025 and 2026.
+  For paired NDVI and EVI, take the median of pixels marked good (reliability 0) within the valid
+  range −2000 to 10000 and apply the 0.0001 scale. Of 180 samples, 68 had at least one qualifying pixel.
+  Missing values stay blank. The UI checks both period end and processing date against the month-end cutoff.
+  These local readings include multiple land uses. They cannot establish district-wide rice health.
+- [Odisha Agriculture Statistics 2023–24](https://agri.odisha.gov.in/sites/default/files/2025-05/OAS%20A4.pdf),
+  printed page 46, Kharif 2023 district and crop irrigation table. The paddy column is converted from
+  thousands of hectares to hectares. The 30 entries total 2,015,570 ha.
+- [Odisha Department of Water Resources, 31 October 2025](https://dowr.odisha.gov.in/sites/default/files/2025-10/DoWR%20Flood%20Bulletin_31.10.2025.pdf#page=3),
+  major reservoirs table, available live storage as a percentage of capacity. These ten historical observations
+  describe the reservoirs themselves, without attributing service areas to districts. Both water tables are
+  recorded in `frontend/src/water.json` and credited to the publishing departments.

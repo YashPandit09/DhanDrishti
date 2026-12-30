@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please **do not open a public issue**. Report privately through GitHub's
-[private vulnerability reporting](https://github.com/YashPandit09/KrushiMitraAi/security/advisories/new)
+[private vulnerability reporting](https://github.com/YashPandit09/DhanDrishti/security/advisories/new)
 (Security tab -> "Report a vulnerability"). You should get an acknowledgement within a few days.
 
 Only the latest `main` branch (and the `latest` container image) is supported.
@@ -14,7 +14,7 @@ Only the latest `main` branch (and the `latest` container image) is supported.
   generated offline by the pipeline.
 - **No secrets in the repository.** The only optional secret (`DATA_GOV_IN_API_KEY`) is read from the environment
   on the server and is never sent to the browser. CI scans the full git history with gitleaks.
-- **Bounded, allow-listed outbound calls.** The two live proxies (Open-Meteo weather, data.gov.in prices) only
+- **Bounded, allow-listed outbound calls.** The live proxies (Open-Meteo and MET Norway weather, data.gov.in prices) only
   accept a known district slug and a known commodity key, call fixed HTTPS hosts with timeouts, do not follow
   redirects and cache responses - so traffic to the app cannot be amplified into traffic to third parties.
 - **Rate limiting** on the live endpoints (per client IP, configurable).
@@ -40,3 +40,15 @@ Only the latest `main` branch (and the `latest` container image) is supported.
   deploying to observe the real header, then set N accordingly.
 - The rate limiter is in memory and per instance; for multiple replicas, put a limit at the proxy as well.
 - Leave `CORS_ORIGINS` empty unless another site genuinely needs to call the API.
+
+## Training dependency advisory
+
+[OSV CVE-2026-92786](https://osv.dev/vulnerability/CVE-2026-92786) affects the LightGBM 4.7.0 text model loader.
+The offline pipeline trains a native booster from tabular data and keeps it in memory. The default wrapper would
+reload even a freshly trained model from text. A regression test blocks both native text loaders throughout
+training, prediction and SHAP explanations. CI also verifies that the serving image excludes LightGBM.
+
+The runtime audit has no exceptions. For offline training only, CI reports this exact advisory on 4.7.0 as a
+warning while pip-audit lists no fixed version. A listed fix, a different affected pin, another finding or an
+incomplete audit fails the check. Upgrade the pin, remove this exception and rerun the backtests when a fix ships.
+Keep model imports out of the pipeline.

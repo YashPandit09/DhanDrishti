@@ -1,9 +1,18 @@
 import { useState } from "react";
+import { tr, cropLabel } from "../i18n";
 import { api } from "../api";
 import { integer } from "../format";
 import { useAsync } from "../hooks";
 
-export function MarketPrices({ slug, districtName, commodities }: { slug: string; districtName: string; commodities: Record<string, string> }) {
+export function MarketPrices({
+  slug,
+  districtName,
+  commodities,
+}: {
+  slug: string;
+  districtName: string;
+  commodities: Record<string, string>;
+}) {
   const [commodity, setCommodity] = useState("paddy");
   const prices = useAsync((s) => api.marketPrices(slug, commodity, s), [slug, commodity]);
   const local = prices.data?.district_markets ?? [];
@@ -12,40 +21,42 @@ export function MarketPrices({ slug, districtName, commodities }: { slug: string
     <section className="card" aria-labelledby="mandi-h">
       <div className="card-head">
         <div>
-          <h2 id="mandi-h">Mandi prices today</h2>
-          <p className="sub">
-            {local.length ? `Markets in ${districtName}` : `No ${districtName} market reported today - showing Odisha markets`}
-            , ₹ per quintal.
-          </p>
+          <h2 id="mandi-h">{tr("Reported mandi prices", "ମଣ୍ଡି ଦର")}</h2>
+          {rows.length > 0 && (
+            <p className="sub">
+              {local.length ? districtName : tr("Odisha markets", "ଓଡ଼ିଶା ମଣ୍ଡି")} · ₹{" "}
+              {tr("per quintal", "ପ୍ରତି କ୍ୱିଣ୍ଟାଲ")}
+            </p>
+          )}
         </div>
         <label className="field">
-          Commodity
+          {tr("Commodity", "ଫସଲ")}
           <select value={commodity} onChange={(e) => setCommodity(e.target.value)}>
             {Object.entries(commodities).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {cropLabel(v)}
               </option>
             ))}
           </select>
         </label>
       </div>
       {prices.error ? (
-        <p className="muted small">Prices are unavailable right now. {prices.error.message}.</p>
+        <p className="muted small">{tr("Prices are temporarily unavailable.", "ଦର ଏବେ ଉପଲବ୍ଧ ନାହିଁ।")}</p>
       ) : !prices.data ? (
-        <p className="muted small">Loading…</p>
+        <p className="muted small">{tr("Loading…", "ଲୋଡ୍ ହେଉଛି…")}</p>
       ) : rows.length === 0 ? (
-        <p className="muted small">No arrivals reported today for this commodity.</p>
+        <p className="muted small">{tr("No arrivals reported today for this commodity.", "ଏହି ଫସଲର ଦର ମିଳିନାହିଁ।")}</p>
       ) : (
         <div className={`table-wrap${prices.loading ? " loading-fade" : ""}`}>
           <table>
             <thead>
               <tr>
-                <th>Market</th>
-                <th>Variety</th>
-                <th className="num">Min</th>
-                <th className="num">Modal</th>
-                <th className="num">Max</th>
-                <th>Date</th>
+                <th>{tr("Market", "ମଣ୍ଡି")}</th>
+                <th>{tr("Variety", "କିସମ")}</th>
+                <th className="num">{tr("Min", "ସର୍ବନିମ୍ନ")}</th>
+                <th className="num">{tr("Modal", "ପ୍ରଚଳିତ")}</th>
+                <th className="num">{tr("Max", "ସର୍ବାଧିକ")}</th>
+                <th>{tr("Date", "ତାରିଖ")}</th>
               </tr>
             </thead>
             <tbody>
@@ -69,7 +80,7 @@ export function MarketPrices({ slug, districtName, commodities }: { slug: string
         </div>
       )}
       <p className="muted small" style={{ marginBottom: 0 }}>
-        Source: Agmarknet via data.gov.in (Government Open Data License - India).
+        {tr("Source", "ଉତ୍ସ")} · Agmarknet / data.gov.in (GODL-India)
       </p>
     </section>
   );

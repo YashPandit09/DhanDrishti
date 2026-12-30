@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { useWidth } from "../hooks";
 import { barPath, linear } from "./scale";
 
@@ -22,24 +23,31 @@ export function DriverBars({ bars, format }: { bars: DriverBar[]; format: (v: nu
 
   return (
     <div className="chart" ref={ref}>
-      <svg viewBox={`0 0 ${width} ${height}`} role="list" aria-label="Effect of each driver on the forecast, tonnes per hectare">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="list"
+        aria-label={tr("Effects on yield in t/ha", "ଅମଳ ଉପରେ ପ୍ରଭାବ (ଟନ୍ ପ୍ରତି ହେକ୍ଟର)")}
+      >
         {bars.map((b, i) => {
           const top = i * ROW;
           const yBar = top + 24;
           const positive = b.effect >= 0;
           const w = Math.max(2, Math.abs(x(b.effect) - zero));
-          const d = positive
-            ? barPath(zero, yBar, w, BAR, 4, "right")
-            : barPath(zero - w, yBar, w, BAR, 4, "left");
+          const d = positive ? barPath(zero, yBar, w, BAR, 4, "right") : barPath(zero - w, yBar, w, BAR, 4, "left");
           return (
             <g
               key={b.key}
               tabIndex={0}
               role="listitem"
-              aria-label={`${b.label}: ${b.value}. Effect on forecast ${format(b.effect)} tonnes per hectare`}
-              style={{ outline: "none" }}
+              aria-label={`${b.label}: ${b.value} · ${format(b.effect)} t/ha`}
             >
-              <text x={4} y={top + 14} style={{ fill: "var(--ink-2)", fontSize: 13 }}>
+              <text
+                x={4}
+                y={top + 14}
+                textLength={width < 350 && b.label.length + b.value.length > width / 6.2 ? width - 8 : undefined}
+                lengthAdjust="spacingAndGlyphs"
+                style={{ fill: "var(--ink-2)", fontSize: width < 370 ? 11 : 13 }}
+              >
                 {b.label}
                 <tspan style={{ fill: "var(--ink)", fontWeight: 600 }} dx={6}>
                   {b.value}

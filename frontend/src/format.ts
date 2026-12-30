@@ -1,3 +1,4 @@
+import { month, tr, odia } from "./i18n";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEAD_NAMES: Record<string, string> = {
   Jul: "end of July",
@@ -7,8 +8,8 @@ const LEAD_NAMES: Record<string, string> = {
   Nov: "end of November",
 };
 
-export const monthName = (m: number) => MONTHS[m - 1] ?? String(m);
-export const leadName = (lead: string) => LEAD_NAMES[lead] ?? lead;
+export const monthName = (m: number) => month(MONTHS[m - 1] ?? String(m));
+export const leadName = (lead: string) => tr(LEAD_NAMES[lead] ?? lead, month(lead) + " ଶେଷ");
 
 export function tHa(value: number | null | undefined, digits = 2): string {
   return value == null || Number.isNaN(value) ? "–" : `${value.toFixed(digits)} t/ha`;
@@ -57,11 +58,13 @@ export function driverValue(value: number, unit: string): string {
     case "mm":
       return `${Math.round(value)} mm`;
     case "days":
-      return `${Math.round(value)} days`;
+      return `${Math.round(value)} ${tr("days", "ଦିନ")}`;
     case "kt":
-      return value > 0 ? `${Math.round(value)} knots` : "none";
+      return value > 0
+        ? `${Math.round(value)} ${tr(Math.round(value) === 1 ? "knot" : "knots", "ନଟ୍")}`
+        : tr("none", "ନାହିଁ");
     case "flag":
-      return value ? "yes" : "no";
+      return value ? tr("yes", "ହଁ") : tr("no", "ନା");
     default:
       return String(Math.round(value * 100) / 100);
   }
@@ -70,10 +73,15 @@ export function driverValue(value: number, unit: string): string {
 export function dateLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
+  if (odia()) return [d.getDate(), monthName(d.getMonth() + 1), d.getFullYear()].join(" ");
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function weekday(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric" });
+  if (odia() && !Number.isNaN(d.getTime()))
+    return ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"][d.getDay()] + " " + d.getDate();
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString(tr("en-IN", "or-IN"), { weekday: "short", day: "numeric" });
 }

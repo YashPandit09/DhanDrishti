@@ -83,6 +83,7 @@ def odisha_features() -> tuple[dict, ...]:
     return tuple(found[d.slug] for d in config.DISTRICTS)
 
 
+@lru_cache(maxsize=1)
 def district_centroids() -> dict[str, tuple[float, float]]:
     return {d.slug: centroid(f["geometry"]) for d, f in zip(config.DISTRICTS, odisha_features(), strict=True)}
 
