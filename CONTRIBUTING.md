@@ -18,10 +18,12 @@ server (`cd frontend && npm run dev`, then open http://localhost:5173 - it proxi
 ```bash
 ruff check . && ruff format --check pipeline backend && pytest
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+npx playwright install chromium --only-shell
+npm run test:e2e
 ```
 
 - Keep evaluation honest: every reported number must come from out-of-sample (rolling-origin) forecasts.
 - If you change the pipeline, re-run `python -m pipeline run` and commit the regenerated `data/processed/` and
-  `docs/MODEL_CARD.md` together with the code.
+  `docs/MODEL_CARD.md` together with the code. Run `python -m pipeline.monitor` to refresh the diagnostics.
 - Never commit secrets. Configuration goes in environment variables (see `.env.example`).
 - Security issues: please follow [SECURITY.md](SECURITY.md) instead of opening an issue.
