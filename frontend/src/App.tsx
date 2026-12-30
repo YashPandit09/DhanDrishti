@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from "react";
-import { NavLink, Route, Routes } from "react-router";
-import { currentTheme, saveTheme, type Theme } from "./theme";
-import { currentLang, saveLang, type Lang } from "./i18n";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router";
+import { currentTheme, saveTheme } from "./theme";
+import { currentLang, saveLang, tr } from "./i18n";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const DistrictPage = lazy(() => import("./pages/District"));
@@ -9,92 +9,80 @@ const Methodology = lazy(() => import("./pages/Methodology"));
 const About = lazy(() => import("./pages/About"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-function Logo() {
-  return (
-    <span className="brand-mark brand-mark-img" aria-hidden="true">
-      <img src="/logo.png" alt="" className="brand-logo-img" />
-    </span>
-  );
-}
-
-function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() => currentTheme());
-  const next: Theme = theme === "dark" ? "light" : "dark";
-  return (
-    <button
-      type="button"
-      className="theme-toggle"
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      onClick={() => {
-        saveTheme(next);
-        setTheme(next);
-      }}
-    >
-      {theme === "dark" ? (
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.5" fill="currentColor" />
-          <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </g>
-        </svg>
-      ) : (
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5 8.5 8.5 0 1 0 20.5 14.6Z" />
-        </svg>
-      )}
-    </button>
-  );
-}
-
-function LangToggle() {
-  const [lang, setLang] = useState<Lang>(() => currentLang());
-  const next: Lang = lang === "en" ? "or" : "en";
-  return (
-    <button
-      type="button"
-      className="theme-toggle lang-toggle"
-      aria-label={lang === "en" ? "Switch to Odia" : "Switch to English"}
-      title={lang === "en" ? "Switch to Odia" : "Switch to English"}
-      onClick={() => {
-        saveLang(next);
-        setLang(next);
-        window.location.reload();
-      }}
-    >
-      {lang === "en" ? "ଓଡ଼ିଆ" : "EN"}
-    </button>
-  );
-}
-
 export default function App() {
+  const [lang, setLang] = useState(currentLang);
+  const [theme, setTheme] = useState(currentTheme);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    document.title = tr("DhanDrishti · Odisha rice outlook", "DhanDrishti · ଓଡ଼ିଶାର ଚାଉଳ ଅମଳ ଅନୁମାନ");
+  }, [lang]);
+  const dark = theme === "dark";
+  const nextLang = lang === "en" ? "or" : "en";
   return (
     <>
       <a className="skip-link" href="#main">
-        Skip to content
+        {tr("Skip to content", "ମୁଖ୍ୟ ବିଷୟକୁ ଯାଆନ୍ତୁ")}
       </a>
-      <header className="site-header">
+      <header className="mast">
         <div className="container">
-          <NavLink to="/" className="brand" aria-label="DhanDrishti home">
-            <Logo />
-            <span>
-              DhanDrishti
-              <span className="brand-sub">Odisha Kharif Outlook</span>
-            </span>
+          <NavLink className="brand" to="/">
+            <img alt="" src="/favicon.svg" width="36" height="40" />
+            DhanDrishti
           </NavLink>
-          <nav className="nav" aria-label="Main">
+          <nav aria-label={tr("Main", "ମୁଖ୍ୟ")}>
             <NavLink to="/" end>
-              Outlook
+              {tr("Outlook", "ପୂର୍ବାନୁମାନ")}
             </NavLink>
-            <NavLink to="/methodology">How it works</NavLink>
-            <NavLink to="/about">About</NavLink>
+            <NavLink to="/methodology">{tr("How it works", "କାର୍ଯ୍ୟ ପ୍ରଣାଳୀ")}</NavLink>
+            <NavLink to="/about">{tr("About", "ପରିଚୟ")}</NavLink>
           </nav>
-          <LangToggle />
-          <ThemeToggle />
+          <div className="tools">
+            <button
+              lang={nextLang}
+              aria-label={tr("Switch to Odia", "Switch to English")}
+              onClick={() => {
+                saveLang(nextLang);
+                setLang(nextLang);
+              }}
+            >
+              {tr("ଓଡ଼ିଆ", "English")}
+            </button>
+            <button
+              aria-label={dark ? tr("Light theme", "ହାଲୁକା ରଙ୍ଗ") : tr("Dark theme", "ଗାଢ଼ ରଙ୍ଗ")}
+              onClick={() => {
+                const value = dark ? "light" : "dark";
+                saveTheme(value);
+                setTheme(value);
+              }}
+            >
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                {dark ? (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                  </>
+                ) : (
+                  <path d="M20.5 14.3A9 9 0 0 1 9.7 3.5a9 9 0 1 0 10.8 10.8Z" />
+                )}
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
-      <main id="main" className="container">
-        <Suspense fallback={<p className="state-msg">Loading…</p>}>
+      <main id="main" className="container" key={lang}>
+        <Suspense fallback={<p role="status">{tr("Loading…", "ଲୋଡ୍ ହେଉଛି…")}</p>}>
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/district/:slug" element={<DistrictPage />} />
@@ -104,31 +92,12 @@ export default function App() {
           </Routes>
         </Suspense>
       </main>
-      <footer className="site-footer">
-        <div className="container footer-grid">
-          <div>
-            <p className="footer-title">DhanDrishti</p>
-            <p>
-              Open, district-level Kharif rice yield outlooks for Odisha. Forecasts are statistical estimates with
-              stated uncertainty, not official statistics or agronomic advice.
-            </p>
-          </div>
-          <div>
-            <p className="footer-title">Open Data Sources</p>
-            <p>
-              DES &amp; UPAg crop statistics (India Data Portal, ODC-By) · NASA POWER · NOAA IBTrACS · geoBoundaries
-              (ODbL) · live weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).
-            </p>
-          </div>
-          <div>
-            <p className="footer-title">Project</p>
-            <p>
-              Began as a Smart India Hackathon 2025 project (SIH25044).{" "}
-              <NavLink to="/about">Credits</NavLink> ·{" "}
-              <a href="https://github.com/YashPandit09/DhanDrishti">Source code</a>
-            </p>
-          </div>
+      <footer className="container">
+        <div>
+          <strong>DhanDrishti</strong> · {tr("Built by Yash Pandit", "ନିର୍ମାତା ଯଶ ପଣ୍ଡିତ")}
         </div>
+        <div>DES / UPAg · NASA POWER · NOAA IBTrACS · geoBoundaries</div>
+        <a href="https://github.com/YashPandit09/DhanDrishti">{tr("Source code ↗", "କୋଡ୍ ↗")}</a>
       </footer>
     </>
   );

@@ -1,216 +1,219 @@
 import { api } from "../api";
 import { ErrorNote, Loading } from "../components/State";
-import { dateLabel, signed } from "../format";
+import { dateLabel, signedPct } from "../format";
 import { useAsync } from "../hooks";
-import type { Score } from "../types";
+import { month, tr } from "../i18n";
 
-const LEADS = ["Jul", "Aug", "Sep", "Oct", "Nov"];
-const pct = (v: number | undefined) => (v == null ? "–" : `${Math.round(v * 100)}%`);
-const f3 = (v: number | undefined) => (v == null ? "–" : v.toFixed(3));
-
-function SkillCell({ s }: { s?: Score }) {
-  if (!s || s.skill_vs_trend == null) return <td className="num">–</td>;
-  const k = s.skill_vs_trend;
-  return (
-    <td className="num">
-      <span className={k > 0.005 ? "delta-up" : k < -0.005 ? "delta-down" : undefined}>{signed(k, 2)}</span>
-    </td>
-  );
+const leads = ["Jul", "Aug", "Sep", "Oct", "Nov"];
+const pct = (v: number) => Math.round(v * 100) + "%";
+function Skill({ value }: { value: number | undefined }) {
+  if (value == null) return <td className="num">–</td>;
+  return <td className={"num " + (value > 0 ? "delta-up" : "delta-down")}>{signedPct(value * 100, 1)}</td>;
 }
 
 export default function Methodology() {
-  const card = useAsync((s) => api.modelCard(s), []);
+  const card = useAsync(api.modelCard, []);
   if (card.error) return <ErrorNote error={card.error} />;
   if (!card.data) return <Loading />;
-  const c = card.data;
-  const ch = c.chosen;
-  const trend = c.candidates.find((x) => x.key === "trend|none|w=all");
-  const trendLeads = LEADS.filter((l) => ch.current_choice[l]?.startsWith("trend"));
-  const weatherLeads = LEADS.filter((l) => ch.current_choice[l] && !ch.current_choice[l].startsWith("trend"));
-  const cov80 = LEADS.map((l) => ch.coverage[l]?.["80"]?.coverage).filter((v): v is number => v != null);
-  const list = (ls: string[]) => ls.map((l) => `end of ${l}`).join(", ");
-
+  const c = card.data,
+    ch = c.chosen;
+  const trend = c.candidates.find((x) => x.key === "trend|none|w=all")!;
+  const model = (key: string) =>
+    ({ trend: tr("Trend", "ଧାରା"), ridge: "Ridge", lgbm: "LightGBM", ensemble: tr("Ensemble", "ମିଶ୍ରଣ") })[
+      key.split("|")[0]
+    ] ?? key;
+  const features: Record<string, string> = {
+    none: tr("None", "ନାହିଁ"),
+    monthly: tr("Monthly", "ମାସିକ"),
+    compact: tr("Seasonal", "ଋତୁକାଳୀନ"),
+  };
+  const total = leads.reduce((sum, l) => sum + ch.test_by_lead[l].n, 0);
+  const period = c.protocol.test_seasons[0] + "–" + c.protocol.test_seasons.at(-1);
+  const aggregate = (values: number[]) => values.reduce((sum, x) => sum + x * x, 0);
+  const skill =
+    1 - aggregate(leads.map((l) => ch.test_by_lead[l].rmse)) / aggregate(leads.map((l) => trend.by_lead[l].test.rmse));
+  const coverage = leads.map((l) => ch.coverage[l]["80"].coverage);
   return (
-    <div className="prose" style={{ maxWidth: "none" }}>
-      <div className="page-head">
-        <h1>How DhanDrishti forecasts yields — and how well it does</h1>
+    <>
+      <header className="page-head">
+        <div className="eyebrow">
+          {tr("Model evaluation", "ମଡେଲ୍ ମୂଲ୍ୟାୟନ")} · {period}
+        </div>
+        <h1>{tr("How DhanDrishti forecasts yields", "DhanDrishti ଅମଳ କିପରି ଅନୁମାନ କରେ")}</h1>
         <p>
-          Everything on this page is computed by the open pipeline in the repository and regenerated with each data
-          refresh (last: {dateLabel(c.generated_at.slice(0, 10))}).
+          {total.toLocaleString("en-IN")}{" "}
+          {tr("historical district forecasts across five monthly cutoffs", "ପୂର୍ବ ଜିଲ୍ଲା ଅନୁମାନ, ପାଞ୍ଚଟି ମାସ ଶେଷରେ")} ·{" "}
+          {tr("Updated", "ଅଦ୍ୟତନ")} {dateLabel(c.generated_at.slice(0, 10))}
         </p>
-      </div>
-
-      <div className="grid-2">
-        <div className="card">
-          <h2>What is forecast</h2>
+      </header>
+      <div className="stack">
+        <section className="card">
+          <h2>{tr("Does weather improve the forecast?", "ପାଣିପାଗ ତଥ୍ୟ ଅନୁମାନରେ ସୁଧାର ଆଣେ କି?")}</h2>
           <p>
-            {c.target}. One number per district per Kharif season (autumn + winter rice, sown June–August, harvested
-            October–December), for all {c.data.districts} districts of Odisha. Official figures exist for{" "}
-            {c.data.first_season}–{c.data.last_season_with_official_yield} ({c.data.district_seasons} district-seasons).
+            {tr(
+              "Positive values mean lower mean squared error (MSE) than the district trend. Negative values mean higher error.",
+              "ଧନାତ୍ମକ ମୂଲ୍ୟ ଅର୍ଥ ଜିଲ୍ଲା ଧାରା ତୁଳନାରେ କମ୍ ବର୍ଗ ତ୍ରୁଟି (MSE)। ଋଣାତ୍ମକ ମୂଲ୍ୟ ଅଧିକ ତ୍ରୁଟି ଦର୍ଶାଏ।",
+            )}
           </p>
-          <p>
-            A forecast can be issued after the end of July, August, September, October or November. Each one uses only
-            the weather, cyclone and yield information that existed on that date.
-          </p>
-        </div>
-        <div className="card">
-          <h2>Method in one paragraph</h2>
-          <p>
-            <strong>Forecast = district trend × (1 + weather adjustment).</strong> The trend - a robust (Huber) line
-            through the district's past yields - captures the steady gains from seeds, irrigation and practice. The
-            adjustment comes from this season's rainfall vs normal, soil moisture, heat, dry spells, heavy-rain days and
-            cyclone winds near the district, learned jointly from all 30 districts. For each issue date the system uses
-            whichever of four candidates (trend only, ridge regression, gradient boosting, or their average) had the
-            smallest error over the previous {ch.window_seasons} seasons.
-          </p>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2>How well it works (2015–2024, out of sample)</h2>
-        <p className="sub">
-          Every number comes from forecasts made as if in real time: each season was predicted by models trained only on
-          earlier seasons. Skill compares squared error with the plain trend: +0.10 means 10% less error, negative means
-          worse than the trend.
-        </p>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Issued after</th>
-                <th className="num">District RMSE (t/ha)</th>
-                <th className="num">District MAPE</th>
-                <th className="num">District skill</th>
-                <th className="num">State RMSE (t/ha)</th>
-                <th className="num">State skill</th>
-                <th className="num">80% range coverage</th>
-                <th className="num">90% range coverage</th>
-                <th>Used for the current season</th>
-              </tr>
-            </thead>
-            <tbody>
-              {LEADS.map((l) => (
-                <tr key={l}>
-                  <td>End of {l}</td>
-                  <td className="num">{f3(ch.test_by_lead[l]?.rmse)}</td>
-                  <td className="num">{ch.test_by_lead[l] ? `${ch.test_by_lead[l].mape.toFixed(1)}%` : "–"}</td>
-                  <SkillCell s={ch.test_by_lead[l]} />
-                  <td className="num">{f3(ch.state_test_by_lead[l]?.rmse)}</td>
-                  <SkillCell s={ch.state_test_by_lead[l]} />
-                  <td className="num">{pct(ch.coverage[l]?.["80"]?.coverage)}</td>
-                  <td className="num">{pct(ch.coverage[l]?.["90"]?.coverage)}</td>
-                  <td className="small">{ch.current_choice[l]?.split("|")[0]}</td>
+          <div className="table-wrap">
+            <table className="results">
+              <thead>
+                <tr>
+                  <th>{tr("Month end", "ମାସ ଶେଷ")}</th>
+                  <th className="num">{tr("District RMSE", "ଜିଲ୍ଲା RMSE")}</th>
+                  <th className="num">{tr("District MAPE", "ଜିଲ୍ଲା MAPE")}</th>
+                  <th className="num">{tr("District skill", "ଜିଲ୍ଲା ଦକ୍ଷତା")}</th>
+                  <th className="num">{tr("State RMSE", "ରାଜ୍ୟ RMSE")}</th>
+                  <th className="num">{tr("State skill", "ରାଜ୍ୟ ଦକ୍ଷତା")}</th>
+                  <th className="num">{tr("80% coverage", "80% ସୀମାରେ")}</th>
+                  <th className="num">{tr("90% coverage", "90% ସୀମାରେ")}</th>
+                  <th>{tr("Used now", "ଏବେ ବ୍ୟବହୃତ")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="small muted">
-          Reference points (all issue dates): trend only RMSE {f3(trend?.test_rmse_mean)} t/ha · last season's yield{" "}
-          {f3(c.baselines.persistence?.test.rmse)} · mean of the last five seasons {f3(c.baselines.mean5?.test.rmse)}.
-        </p>
-        <div className="notice" style={{ marginTop: 12 }}>
-          <strong>Plain reading.</strong> Official district yields swing a lot from one season to the next, and much of
-          that is not explained by weather.{" "}
-          {trendLeads.length > 0 &&
-            `For forecasts issued after the ${list(trendLeads)}, weather-adjusted models were not more accurate than the trend in recent seasons, so the system currently uses the trend alone. `}
-          {weatherLeads.length > 0 &&
-            `For the ${list(weatherLeads)}, the weather-aware model is in use because it beat the trend in recent seasons - see the skill columns above.`}
-        </div>
-      </div>
-
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <h2>Uncertainty</h2>
-          <p>
-            The ranges are split-conformal prediction intervals: the size of the misses this system made over the
-            previous ten seasons at the same issue date sets the width. No assumption about the error's shape is needed,
-            and the target season itself is never used. In 2015–2024 the 80% range contained the official figure{" "}
-            {cov80.length ? `${pct(Math.min(...cov80))}–${pct(Math.max(...cov80))}` : "–"} of the time, depending on the
-            issue date.
-          </p>
-        </div>
-        <div className="card">
-          <h2>Protocol disclosure</h2>
-          <p>{c.protocol.disclosure}</p>
-          <p className="small muted">
-            The original protocol would have deployed <span className="kbd">{ch.fixed_split_protocol.would_have_chosen}</span>{" "}
-            (test RMSE {f3(ch.fixed_split_protocol.test_rmse_mean)} t/ha). New seasons (2025 onwards) are the first truly
-            independent test.
-          </p>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2>Every candidate, including the ones not deployed</h2>
-        <p className="sub">Mean RMSE across issue dates on the validation (2006–2014) and test (2015–2024) seasons.</p>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Candidate</th>
-                <th>Features</th>
-                <th>Trend window</th>
-                <th className="num">Validation RMSE</th>
-                <th className="num">Test RMSE</th>
-                <th>In selection pool</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...c.candidates]
-                .sort((a, b) => a.test_rmse_mean - b.test_rmse_mean)
-                .map((x) => (
-                  <tr key={x.key}>
-                    <td>{x.model}</td>
-                    <td>{x.features}</td>
-                    <td>{x.trend_window ? `${x.trend_window} seasons` : "all seasons"}</td>
-                    <td className="num">{x.validation_rmse_mean.toFixed(3)}</td>
-                    <td className="num">{x.test_rmse_mean.toFixed(3)}</td>
-                    <td>{x.in_selection_pool ? "yes" : "no"}</td>
+              </thead>
+              <tbody>
+                {leads.map((l) => (
+                  <tr key={l}>
+                    <th scope="row">{month(l)}</th>
+                    <td className="num">{ch.test_by_lead[l].rmse.toFixed(3)}</td>
+                    <td className="num">{ch.test_by_lead[l].mape.toFixed(1)}%</td>
+                    <Skill value={ch.test_by_lead[l].skill_vs_trend} />
+                    <td className="num">{ch.state_test_by_lead[l].rmse.toFixed(3)}</td>
+                    <Skill value={ch.state_test_by_lead[l].skill_vs_trend} />
+                    <td className="num">{pct(ch.coverage[l]["80"].coverage)}</td>
+                    <td className="num">{pct(ch.coverage[l]["90"].coverage)}</td>
+                    <td>{model(ch.current_choice[l])}</td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="grid-2" style={{ marginTop: 16 }}>
-        <div className="card">
-          <h2>Data</h2>
-          <ul>
-            <li>
-              District crop statistics - Directorate of Economics & Statistics (1997-98 to 2022-23) and UPAg (newest rice
-              seasons), via the India Data Portal (ODC-By). On their shared years the two agree exactly.
-            </li>
-            <li>Daily weather - NASA POWER (MERRA-2 based, about 50 km grid) at each district centre, 1991 to {c.data.weather_through}.</li>
-            <li>Cyclone tracks - NOAA IBTrACS v4 (IMD winds), North Indian Ocean.</li>
-            <li>District boundaries - geoBoundaries (2021, ODbL).</li>
-          </ul>
-          <p className="small muted">
-            No official value is dropped. {c.flagged_rows.length} district-seasons that look unusual compared with their
-            neighbours (often real cyclones, droughts or pest outbreaks) are labelled; excluding them barely changes the
-            scores.
+              </tbody>
+            </table>
+          </div>
+          <p className="sub">
+            {tr(
+              "RMSE is in tonnes per hectare. MAPE is mean absolute percentage error. Skill is the percentage reduction in MSE.",
+              "RMSE ଟନ୍ ପ୍ରତି ହେକ୍ଟରରେ। MAPE ହେଉଛି ହାରାହାରି ନିରପେକ୍ଷ ଶତକଡ଼ା ତ୍ରୁଟି। ଦକ୍ଷତା ହେଉଛି MSE ର ଶତକଡ଼ା ହ୍ରାସ।",
+            )}
           </p>
+          <div className="notice">
+            <strong>
+              {tr("District skill across all months", "ସବୁ ମାସର ଜିଲ୍ଲା ଦକ୍ଷତା")} {signedPct(skill * 100, 1)}
+            </strong>{" "}
+            ·{" "}
+            {tr(
+              "The last column shows today’s selection. The historical model could change every season.",
+              "ଶେଷ ସ୍ତମ୍ଭରେ ବର୍ତ୍ତମାନର ଚୟନ ଅଛି। ପୂର୍ବରୁ ପ୍ରତି ଋତୁରେ ମଡେଲ୍ ବଦଳିପାରୁଥିଲା।",
+            )}
+          </div>
+        </section>
+        <div className="grid-2">
+          <section className="card">
+            <h2>{tr("From past harvests to a forecast", "ପୂର୍ବ ଅମଳରୁ ଅନୁମାନ")}</h2>
+            <p>
+              {c.data.districts} {tr("districts", "ଜିଲ୍ଲା")} · {c.data.first_season}–
+              {c.data.last_season_with_official_yield} · {c.data.district_seasons}{" "}
+              {tr("district-seasons", "ଜିଲ୍ଲା ଋତୁ")}
+            </p>
+            <p>
+              {tr(
+                "A Huber regression estimates each district’s trend from earlier harvests. Ridge and LightGBM estimate deviations using rainfall, soil moisture, heat and cyclones. Monthly normals use up to 30 earlier years since 1991.",
+                "Huber ରିଗ୍ରେସନ୍ ପୂର୍ବ ଅମଳରୁ ଜିଲ୍ଲାର ଧାରା ନିର୍ଣ୍ଣୟ କରେ। Ridge ଓ LightGBM ବର୍ଷା, ମାଟିର ଆର୍ଦ୍ରତା, ଗରମ ଓ ବାତ୍ୟା ଆଧାରରେ ତଫାତ ଆକଳନ କରନ୍ତି। 1991ରୁ ପୂର୍ବ 30 ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ ତଥ୍ୟରୁ ମାସିକ ହାରାହାରି ନିଆଯାଏ।",
+              )}
+            </p>
+            <p>
+              {tr(
+                "For each month, the lowest MSE over the preceding eight seasons selects the trend, Ridge, LightGBM or their average. The statewide estimate weights districts by the latest known rice area.",
+                "ପ୍ରତି ମାସ ପାଇଁ ପୂର୍ବ ଆଠ ଋତୁର ସବୁଠାରୁ କମ୍ MSE ଅନୁସାରେ ଧାରା, Ridge, LightGBM କିମ୍ବା ସେମାନଙ୍କ ହାରାହାରି ବଛାଯାଏ। ରାଜ୍ୟ ଅନୁମାନରେ ଧାନ ଚାଷ ଜମି ଅନୁପାତ ବ୍ୟବହାର ହୁଏ।",
+              )}
+            </p>
+          </section>
+          <section className="card">
+            <h2>{tr("Reading the intervals", "ଅନୁମାନ ସୀମା ବୁଝନ୍ତୁ")}</h2>
+            <p>
+              {tr(
+                "Rolling conformal intervals use relative errors for the same month over up to ten previous seasons. The state gets a separate interval.",
+                "ପୂର୍ବ ଦଶ ଋତୁ ପର୍ଯ୍ୟନ୍ତ ସମାନ ମାସର ଆପେକ୍ଷିକ ତ୍ରୁଟିରୁ ଅନୁମାନ ସୀମା ନିର୍ଣ୍ଣୟ କରାଯାଏ। ରାଜ୍ୟ ପାଇଁ ସୀମା ଅଲଗା।",
+              )}
+            </p>
+            <p>
+              {tr("Share of observed district yields inside the 80% range", "80% ସୀମା ମଧ୍ୟରେ ଥିବା ଜିଲ୍ଲା ଅମଳର ଅଂଶ")} ·{" "}
+              <strong>
+                {pct(Math.min(...coverage))}–{pct(Math.max(...coverage))}
+              </strong>
+              .{" "}
+              {tr(
+                "Wide intervals can cover many outcomes even when a point estimate misses by a lot.",
+                "ଅନୁମାନରେ ବଡ଼ ତ୍ରୁଟି ଥିଲେ ମଧ୍ୟ ପ୍ରଶସ୍ତ ସୀମା ମଧ୍ୟରେ ଅନେକ ଫଳାଫଳ ରହିପାରେ।",
+              )}
+            </p>
+            <p>
+              {tr(
+                "Local storms, irrigation, planting dates and crop varieties can all affect yield beyond what these inputs capture.",
+                "ସ୍ଥାନୀୟ ଝଡ଼, ଜଳସେଚନ, ବୁଣା ସମୟ ଓ ଫସଲ କିସମର ସମସ୍ତ ପ୍ରଭାବ ଏଥିରେ ଧରାଯାଏ ନାହିଁ।",
+              )}
+            </p>
+          </section>
         </div>
-        <div className="card">
-          <h2>Limitations</h2>
-          <ul>
-            <li>Weather is sampled at one point per district on a coarse grid; local storms can be missed.</li>
-            <li>No data on irrigation, varieties, sowing dates or input use, which drive much of the year-to-year change.</li>
-            <li>Official district yields are themselves estimates with reporting noise.</li>
-            <li>Yields are milled-rice equivalent; the paddy conversion shown is approximate (67% outturn).</li>
-            <li>A statistical outlook, not farm-level advice. Consult the Department of Agriculture for decisions.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 16 }}>
-        <h2>Reproduce everything</h2>
+        <section className="card">
+          <h2>{tr("Evaluation limits", "ମୂଲ୍ୟାୟନର ସୀମା")}</h2>
+          <p>
+            {tr(
+              "Each season uses earlier yields and weather through the selected month. The selection rule changed after the first test results were seen, so 2015–24 is a retrospective comparison. Weather and cyclone archives may contain later revisions.",
+              "ପ୍ରତି ଋତୁ ପାଇଁ ପୂର୍ବ ଅମଳ ଓ ଚୟନିତ ମାସ ପର୍ଯ୍ୟନ୍ତ ପାଣିପାଗ ନିଆଯାଏ। ପ୍ରଥମ ପରୀକ୍ଷା ଫଳ ଦେଖିବା ପରେ ଚୟନ ନିୟମ ବଦଳିଛି। ତେଣୁ 2015–24 ଏକ ପୂର୍ବ ତଥ୍ୟ ତୁଳନା। ପାଣିପାଗ ଓ ବାତ୍ୟା ତଥ୍ୟ ପରେ ସଂଶୋଧିତ ହୋଇଥାଇପାରେ।",
+            )}
+          </p>
+          <p>
+            {tr("Original validation pick", "ପ୍ରଥମ ଚୟନ")} <code>{ch.fixed_split_protocol.would_have_chosen}</code> ·
+            RMSE {ch.fixed_split_protocol.test_rmse_mean.toFixed(3)} t/ha
+          </p>
+          <p className="small">
+            {tr("Reference RMSE (t/ha)", "ତୁଳନା ପାଇଁ RMSE (t/ha)")} · {model("trend")} {trend.test_rmse_mean.toFixed(3)}{" "}
+            · {tr("Last harvest", "ଗତ ଅମଳ")} {c.baselines.persistence.test.rmse.toFixed(3)} ·{" "}
+            {tr("Five-year mean", "ପାଞ୍ଚ ବର୍ଷ ହାରାହାରି")} {c.baselines.mean5.test.rmse.toFixed(3)}
+          </p>
+        </section>
+        <section className="card">
+          <h2>{tr("All candidate models", "ସମସ୍ତ ପରୀକ୍ଷିତ ମଡେଲ୍")}</h2>
+          <p className="sub">
+            {tr("Mean RMSE across monthly cutoffs (t/ha)", "ସବୁ ମାସର ହାରାହାରି RMSE (ଟନ୍ ପ୍ରତି ହେକ୍ଟର)")}
+          </p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{tr("Model", "ମଡେଲ୍")}</th>
+                  <th>{tr("Features", "ବିଶେଷତା")}</th>
+                  <th>{tr("Trend years", "ଧାରା ବର୍ଷ")}</th>
+                  <th className="num">2006–2014</th>
+                  <th className="num">{period}</th>
+                  <th>{tr("In pool", "ଚୟନ ତାଲିକାରେ")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...c.candidates]
+                  .sort((a, b) => a.test_rmse_mean - b.test_rmse_mean)
+                  .map((x) => (
+                    <tr key={x.key}>
+                      <td>{model(x.model)}</td>
+                      <td>{features[x.features] ?? x.features}</td>
+                      <td>{x.trend_window ?? tr("All", "ସବୁ")}</td>
+                      <td className="num">{x.validation_rmse_mean.toFixed(3)}</td>
+                      <td className="num">{x.test_rmse_mean.toFixed(3)}</td>
+                      <td>{x.in_selection_pool ? tr("Yes", "ହଁ") : tr("No", "ନା")}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
         <p>
-          <span className="kbd">python -m pipeline all</span> downloads every public input, rebuilds the data, re-runs
-          all backtests and writes the files this site serves. See the repository README.
+          DES / UPAg · NASA POWER ({tr("through", "ପର୍ଯ୍ୟନ୍ତ")} {dateLabel(c.data.weather_through)}) · NOAA IBTrACS ·
+          geoBoundaries
+          <br />
+          {c.flagged_rows.length} {tr("unusual observations retained", "ଅସାଧାରଣ ତଥ୍ୟ ରଖାଯାଇଛି")} ·{" "}
+          <a href="https://github.com/YashPandit09/DhanDrishti/blob/main/docs/MODEL_CARD.md">
+            {tr("Full model card", "ସମ୍ପୂର୍ଣ୍ଣ ମଡେଲ୍ ତଥ୍ୟ")} ↗
+          </a>
         </p>
       </div>
-    </div>
+    </>
   );
 }

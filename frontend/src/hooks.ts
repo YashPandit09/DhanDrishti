@@ -7,8 +7,7 @@ export interface Async<T> {
 }
 
 /**
- * Fetch with abort-on-change. While a new request is in flight the previous data is kept,
- * so charts hold their last render instead of flashing a skeleton. ``deps`` must be
+ * Fetch with abort-on-change. Never show another district or season under new labels. ``deps`` must be
  * JSON-serialisable (they form the request key).
  */
 export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[]): Async<T> {
@@ -30,7 +29,11 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: unk
     return () => ctrl.abort();
   }, [key]);
 
-  return { data: state.data, error: state.key === key ? state.error : undefined, loading: state.key !== key };
+  return {
+    data: state.key === key && !state.error ? state.data : undefined,
+    error: state.key === key ? state.error : undefined,
+    loading: state.key !== key,
+  };
 }
 
 /** Track an element's width so SVG charts can lay out for the space they actually have. */

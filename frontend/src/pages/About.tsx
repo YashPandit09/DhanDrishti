@@ -1,58 +1,60 @@
+import { tr } from "../i18n";
+const repo = "https://github.com/YashPandit09/DhanDrishti";
 export default function About() {
   return (
-    <div className="prose" style={{ maxWidth: "none" }}>
-      <div className="page-head">
-        <h1>About DhanDrishti</h1>
+    <>
+      <header className="page-head">
+        <div className="eyebrow">{tr("Origins & credits", "ପୃଷ୍ଠଭୂମି ଓ କୃତଜ୍ଞତା")}</div>
+        <h1>{tr("About DhanDrishti", "DhanDrishti ବିଷୟରେ")}</h1>
         <p>
-          An open, reproducible system for district-level Kharif rice yield outlooks in Odisha — built on public data,
-          evaluated honestly, and free to run anywhere.
+          {tr(
+            "An open project tracking Kharif rice yield across Odisha’s 30 districts.",
+            "ଓଡ଼ିଶାର 30ଟି ଜିଲ୍ଲାର ଖରିଫ ଚାଉଳ ଅମଳ ବିଷୟରେ ଏକ ମୁକ୍ତ ପ୍ରକଳ୍ପ।",
+          )}
         </p>
-      </div>
-
+      </header>
       <div className="stack">
-        <div className="card">
-          <h2>Where it started</h2>
+        <section className="card">
+          <h2>{tr("Where it started", "ଆରମ୍ଭ")}</h2>
           <p>
-            DhanDrishti began as our team&apos;s entry to <strong>Smart India Hackathon 2025</strong>, problem statement{" "}
-            <strong>SIH25044 - &quot;AI-Powered Crop Yield Prediction and Optimization&quot;</strong>, set by the Government of
-            Odisha.
+            {tr(
+              "Our team, including Shaunak Rane and Yash Pandit, built the first prototype for the Government of Odisha’s Smart India Hackathon 2025 challenge SIH25044.",
+              "ଶୌନକ ରାଣେ ଓ ଯଶ ପଣ୍ଡିତଙ୍କ ସମେତ ଆମ ଦଳ ସ୍ମାର୍ଟ ଇଣ୍ଡିଆ ହ୍ୟାକାଥନ୍ 2025ରେ ଓଡ଼ିଶା ସରକାରଙ୍କ SIH25044 ପାଇଁ ପ୍ରଥମ ନମୁନା ତିଆରି କରିଥିଲା।",
+            )}
           </p>
           <p>
-            Thanks to the SIH 2025 team, including Shaunak Rane and Yash Pandit, for the original idea, the problem
-            framing and the first prototype. See CREDITS.md in the repository for the full acknowledgements.
+            {tr(
+              "This rebuild uses public weather records and official crop statistics. You can compare each estimate with previous harvests, inspect the uncertainty and rerun the evaluation.",
+              "ଏହି ନୂଆ ସଂସ୍କରଣ ସରକାରୀ ଫସଲ ତଥ୍ୟ ଓ ସାର୍ବଜନୀନ ପାଣିପାଗ ତଥ୍ୟ ବ୍ୟବହାର କରେ। ପୂର୍ବ ଅମଳ ସହ ତୁଳନା କରନ୍ତୁ ଓ ମୂଲ୍ୟାୟନ ପୁଣି ଚଲାନ୍ତୁ।",
+            )}
           </p>
-          <p>
-            This repository is a ground-up rebuild. It replaces the prototype's placeholder data with official
-            statistics and real weather, and adds out-of-sample evaluation, calibrated uncertainty and a secure,
-            deployable application. No code from the prototype is reused.
-          </p>
-        </div>
-
+          <a href={repo + "/blob/main/CREDITS.md"}>{tr("Team and sources", "ଦଳ ଓ ଉତ୍ସ")} ↗</a>
+        </section>
         <div className="grid-2">
-          <div className="card">
-            <h2>Open source</h2>
+          <section className="card">
+            <h2>{tr("Open source", "ମୁକ୍ତ ଉତ୍ସ")}</h2>
             <p>
-              Code is released under the MIT licence. Data files keep their original licences (DES/UPAg via the India
-              Data Portal: ODC-By; geoBoundaries: ODbL; NASA POWER and NOAA IBTrACS: public; Open-Meteo: CC BY 4.0).
-              Source and documentation:{" "}
-              <a href="https://github.com/YashPandit09/DhanDrishti">github.com/YashPandit09/DhanDrishti</a>.
+              {tr(
+                "The code uses the MIT licence. Each dataset retains its own terms.",
+                "କୋଡ୍ MIT ଲାଇସେନ୍ସ ଅଧୀନରେ ଅଛି। ପ୍ରତ୍ୟେକ ତଥ୍ୟ ଉତ୍ସର ନିଜସ୍ୱ ସର୍ତ୍ତ ରହିଛି।",
+              )}
             </p>
+            <a href={repo + "/blob/main/data/README.md"}>{tr("Data licences", "ତଥ୍ୟ ଲାଇସେନ୍ସ")}</a> ·{" "}
+            <a href={repo + "/security/advisories/new"}>
+              {tr("Report a security issue privately", "ଗୋପନୀୟ ଭାବେ ସୁରକ୍ଷା ସମସ୍ୟା ଜଣାନ୍ତୁ")}
+            </a>
+          </section>
+          <section className="card">
+            <h2>{tr("Using these forecasts", "ଅନୁମାନର ବ୍ୟବହାର")}</h2>
             <p>
-              Found a security problem? Please report it privately through the repository's security advisories rather
-              than a public issue.
+              {tr(
+                "These district estimates carry uncertainty. For decisions about your farm, consult your local agriculture extension officer. Official statistics are labelled separately.",
+                "ଜିଲ୍ଲା ଅନୁମାନରେ ଅନିଶ୍ଚିତତା ରହିଛି। ଚାଷ ସମ୍ବନ୍ଧୀୟ ନିଷ୍ପତ୍ତି ପାଇଁ ସ୍ଥାନୀୟ କୃଷି ଅଧିକାରୀଙ୍କ ପରାମର୍ଶ ନିଅନ୍ତୁ। ସରକାରୀ ପରିସଂଖ୍ୟାନ ପୃଥକ ଭାବେ ଚିହ୍ନିତ।",
+              )}
             </p>
-          </div>
-
-          <div className="card">
-            <h2>Disclaimer</h2>
-            <p>
-              Forecasts are statistical estimates with stated uncertainty. They are not official statistics and not
-              agronomic, financial or insurance advice. For farm decisions, contact your local agriculture extension
-              officer or the Department of Agriculture &amp; Farmers' Empowerment, Government of Odisha.
-            </p>
-          </div>
+          </section>
         </div>
       </div>
-    </div>
+    </>
   );
 }

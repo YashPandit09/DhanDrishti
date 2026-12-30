@@ -32,6 +32,20 @@ def test_conformal_quantile_finite_sample_correction():
     assert np.isnan(model.conformal_quantile(np.array([]), 0.9))
 
 
+def test_lightgbm_never_loads_a_text_model(monkeypatch):
+    def blocked(*args):
+        pytest.fail("Training, prediction and SHAP must never load a serialized LightGBM model")
+
+    for loader in ("LGBM_BoosterCreateFromModelfile", "LGBM_BoosterLoadModelFromString"):
+        monkeypatch.setattr(model.lgb.basic._LIB, loader, blocked)
+    X = pd.DataFrame(np.random.default_rng(9).normal(size=(240, 4)), columns=list("abcd"))
+    estimator = model.LGBMAnomaly().fit(X, X["a"].to_numpy() * 0.2)
+    predictions = estimator.predict(X)
+    values, bias = estimator.contributions(X)
+    assert np.ptp(predictions) > 0
+    np.testing.assert_allclose(values.sum(axis=1) + bias, predictions, atol=1e-10)
+
+
 def _synthetic(n_years=14, districts=("a", "b", "c")):
     rng = np.random.default_rng(0)
     rows, feats = [], []

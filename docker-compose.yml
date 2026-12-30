@@ -1,9 +1,9 @@
-# One command to run KrushiMitra AI locally:  docker compose up --build
+# One command to run DhanDrishti locally:  docker compose up --build
 # Then open http://localhost:8000
 services:
   app:
     build: .
-    image: krushimitra-ai:local
+    image: dhandrishti:local
     ports:
       - "8000:8000"
     env_file:

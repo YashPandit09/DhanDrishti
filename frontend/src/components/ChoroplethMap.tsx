@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { geoMercator, geoPath } from "d3-geo";
 import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -92,7 +93,11 @@ export function ChoroplethMap({ geojson, data, scale, ariaLabel, linkQuery, lege
               aria-label={label}
               onPointerMove={(e) => {
                 const r = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
-                setActive({ slug, x: ((e.clientX - r.left) / r.width) * width, y: ((e.clientY - r.top) / r.height) * height });
+                setActive({
+                  slug,
+                  x: ((e.clientX - r.left) / r.width) * width,
+                  y: ((e.clientY - r.top) / r.height) * height,
+                });
               }}
               onPointerLeave={() => setActive(null)}
               onFocus={() => {
@@ -110,6 +115,18 @@ export function ChoroplethMap({ geojson, data, scale, ariaLabel, linkQuery, lege
             />
           );
         })}
+        {width > 430 &&
+          ["mayurbhanj", "ganjam", "sambalpur", "kalahandi", "koraput", "angul", "sundargarh"].map((slug) => {
+            const point = centroids[slug];
+            return (
+              point &&
+              data[slug] && (
+                <text key={slug} aria-hidden="true" className="map-label" x={point[0]} y={point[1]} textAnchor="middle">
+                  {data[slug].name}
+                </text>
+              )
+            );
+          })}
       </svg>
       {legend && <div className="map-legend-float">{legend}</div>}
       {active && tip && (
@@ -139,7 +156,17 @@ export function ScaleLegend({ scale, title }: { scale: ScaleClass[]; title: stri
         {scale.map((c) => (
           <li key={c.token}>
             <span className="swatch" style={{ background: tokenVar(c.token) }} aria-hidden="true" />
-            <span>{c.label}</span>
+            <span>
+              {tr(
+                c.label,
+                (
+                  { "--div-neg": "ଧାରା ତଳେ", "--div-neu": "ଧାରା ପାଖରେ", "--div-pos": "ଧାରା ଉପରେ" } as Record<
+                    string,
+                    string
+                  >
+                )[c.token] ?? c.label,
+              )}
+            </span>
           </li>
         ))}
       </ul>

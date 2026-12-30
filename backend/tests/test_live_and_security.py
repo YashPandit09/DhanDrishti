@@ -22,6 +22,11 @@ def test_docs_get_their_own_csp(client):
     r = client.get("/api/docs")
     assert r.status_code == 200
     assert "cdn.jsdelivr.net" in r.headers["content-security-policy"]
+    redoc = client.get("/api/redoc")
+    assert redoc.status_code == 200
+    assert "fonts.googleapis.com" not in redoc.text
+    assert "https://cdn.redoc.ly/redoc/logo-mini.svg" in redoc.headers["content-security-policy"]
+    assert "cdn.jsdelivr.net" not in client.get("/api/docs-other").headers["content-security-policy"]
 
 
 def test_hsts_over_https(client):
@@ -197,20 +202,20 @@ def test_cors_is_off_by_default_and_configurable(client_factory):
 def test_spa_serving_and_path_traversal(client_factory, tmp_path):
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
-    (dist / "index.html").write_text("<!doctype html><title>KrushiMitra</title>", encoding="utf-8")
+    (dist / "index.html").write_text("<!doctype html><title>DhanDrishti</title>", encoding="utf-8")
     (dist / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
     (dist / "robots.txt").write_text("User-agent: *", encoding="utf-8")
     (tmp_path / "secret.txt").write_text("top secret", encoding="utf-8")
     with client_factory(frontend_dist=dist) as c:
-        assert "KrushiMitra" in c.get("/").text
-        assert "KrushiMitra" in c.get("/district/cuttack").text  # client-side route
+        assert "DhanDrishti" in c.get("/").text
+        assert "DhanDrishti" in c.get("/district/cuttack").text  # client-side route
         assert c.get("/assets/app.js").text == "console.log(1)"
         assert c.get("/robots.txt").text == "User-agent: *"
         assert "top secret" not in c.get("/..%2Fsecret.txt").text
         assert c.get("/api/nope").status_code == 404  # API 404s are not swallowed by the SPA
 
 
-def test_uvicorn_production_flags_ignore_rotating_xff():
+def test_uvicorn_production_flags_ignore_rotating_xff(tmp_path):
     """Integration test: start real uvicorn with production flags and FORWARDED_ALLOW_IPS=*.
 
     Rotating X-Forwarded-For must NOT bypass the per-IP rate limit because:
@@ -219,14 +224,29 @@ def test_uvicorn_production_flags_ignore_rotating_xff():
     """
     import os
     import signal
+    import socket
     import subprocess
     import sys
     import time
 
     import httpx
 
-    port = 8199
+    from backend.app.services import SQLiteTTLCache
+    from backend.app.store import DataStore
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    # Use the production read path, independent of network availability.
+    district = DataStore.load(Settings(_env_file=None).data_dir).by_slug["cuttack"]
+    cache = SQLiteTTLCache(tmp_path / "weather.db")
+    cache.set(
+        f"weather:{round(district['lat'], 3)}:{round(district['lon'], 3)}",
+        {"days": [{"date": "2026-10-24"}], "fetched_at": "2026-10-24T12:00:00Z"},
+    )
     env = dict(os.environ)
+    env["WEATHER_CACHE_PATH"] = str(cache.path)
+    env["TRUSTED_PROXY_HOPS"] = "0"
     env["FORWARDED_ALLOW_IPS"] = "*"
     env["LIVE_RATE_LIMIT_PER_MINUTE"] = "2"
 

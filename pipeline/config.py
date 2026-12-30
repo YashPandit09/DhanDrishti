@@ -103,19 +103,19 @@ POWER_PARAMETERS = {
     "GWETROOT": "gwet",  # root-zone soil wetness, 0-1
     "RH2M": "rh",  # relative humidity at 2 m, %
 }
-WEATHER_START = "1991-01-01"  # 1991-2020 is the WMO standard climate normal period
+WEATHER_START = "1991-01-01"
 
 # --------------------------------------------------------------------------------------
 # Forecast setup
 # --------------------------------------------------------------------------------------
-CLIMATOLOGY_YEARS = (1991, 2020)
+NORMAL_WINDOW = 30
 SEASON_MONTHS = (6, 7, 8, 9, 10, 11)  # Jun..Nov: Kharif (autumn + winter) rice season in Odisha
 CYCLONE_WINDOW_START_MONTH = 5  # May storms (e.g. Fani, Amphan, Yaas) disrupt Kharif preparation
 LEAD_MONTHS = {"Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11}  # forecast issued at month end
 
 FIRST_BACKTEST_YEAR = 2003  # needs >= 5 training seasons (1998-2002)
 VALIDATION_YEARS = tuple(range(2006, 2015))  # model selection only
-TEST_YEARS = tuple(range(2015, 2025))  # reported performance (never used for selection)
+TEST_YEARS = tuple(range(2015, 2025))  # retrospective comparison, see protocol disclosure
 CALIBRATION_YEARS = 10  # conformal calibration window (most recent out-of-sample years)
 INTERVAL_LEVELS = (0.8, 0.9)
 
