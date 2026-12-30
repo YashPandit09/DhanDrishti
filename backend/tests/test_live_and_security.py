@@ -22,6 +22,11 @@ def test_docs_get_their_own_csp(client):
     r = client.get("/api/docs")
     assert r.status_code == 200
     assert "cdn.jsdelivr.net" in r.headers["content-security-policy"]
+    redoc = client.get("/api/redoc")
+    assert redoc.status_code == 200
+    assert "fonts.googleapis.com" not in redoc.text
+    assert "https://cdn.redoc.ly/redoc/logo-mini.svg" in redoc.headers["content-security-policy"]
+    assert "cdn.jsdelivr.net" not in client.get("/api/docs-other").headers["content-security-policy"]
 
 
 def test_hsts_over_https(client):

@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.openapi.docs import get_redoc_html
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -59,7 +60,7 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         version=__version__,
         description="Kharif rice yield forecasts for Odisha's 30 districts, with honest uncertainty.",
         docs_url="/api/docs",
-        redoc_url="/api/redoc",
+        redoc_url=None,
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
@@ -87,6 +88,15 @@ def create_app(settings: Settings | None = None, store: DataStore | None = None,
         return district
 
     # ------------------------------------------------------------------ metadata
+    @app.get("/api/redoc", include_in_schema=False)
+    def redoc():
+        return get_redoc_html(
+            openapi_url="/api/openapi.json",
+            title="DhanDrishti - ReDoc",
+            with_google_fonts=False,
+            redoc_favicon_url="/favicon.svg",
+        )
+
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
         result = {"status": "ok", "version": __version__, "data_generated_at": store.forecasts["generated_at"]}

@@ -27,7 +27,7 @@ DOCS_CSP = (
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; "
     "worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 )
-DOCS_PATHS = ("/api/docs", "/api/redoc")
+REDOC_CSP = DOCS_CSP.replace("https://fastapi.tiangolo.com", "https://cdn.redoc.ly/redoc/logo-mini.svg")
 
 BASE_HEADERS = {
     b"x-content-type-options": b"nosniff",
@@ -51,7 +51,7 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
         path: str = scope.get("path", "")
-        csp = DOCS_CSP if path.startswith(DOCS_PATHS) else APP_CSP
+        csp = {"/api/docs": DOCS_CSP, "/api/redoc": REDOC_CSP}.get(path, APP_CSP)
         # With trusted proxies, the rightmost X-Forwarded-Proto tells us the original
         # scheme; otherwise uvicorn's scope scheme is authoritative.
         https = scope.get("scheme") == "https"
